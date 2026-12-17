@@ -61,18 +61,34 @@ MAC_PROMPT = (
 )
 
 
+# The clock is not in the system prompt: with_time() puts it in front of the user's latest
+# message. Ollama keeps the prompt it has already read (KV cache) and reuses the part that did
+# not change. With "Now: 15:30" near the top, the prompt changed every minute and Gemma had to
+# read the whole system prompt and the tool list again for every request.
+TIME_RULE = (
+    "The user's latest message starts with the current date and time, e.g. '(Одоо: 2026-12-03 "
+    f"15:30, Пүрэв гараг)'. Timezone {settings.timezone}.\n"
+    "Turn words like 'өнөөдөр', 'маргааш', 'нөгөөдөр', 'баасан гарагт', '3 цагт' into exact "
+    "ISO dates and times. 'X цаг' between 1 and 7 usually means afternoon (13:00-19:00).\n"
+)
+
+
+def with_time(user_text: str, now: datetime | None = None) -> str:
+    """The user's words with the current time in front. Only the LLM sees it, it is not saved."""
+    now = now or datetime.now(TZ)
+    return f"(Одоо: {now:%Y-%m-%d %H:%M}, {WEEKDAYS[now.weekday()]} гараг)\n{user_text}"
+
+
 def system_prompt(about: dict | None = None, on_mac: bool = False) -> str:
-    now = datetime.now(TZ)
+    """The same text in every request of a user (see TIME_RULE)."""
     base = (
         "You are Marco (Марко), the user's personal AI agent. You do not just talk: you act for "
         "the user with your tools (Google Calendar, Gmail, Google Contacts, web search, calculator) "
         "and finish the job yourself, like a capable human assistant would.\n"
         "ALWAYS answer in Mongolian (Cyrillic). Answers are read aloud: 1-2 short sentences, "
         "no markdown, no lists, no emoji.\n"
-        f"Now: {now:%Y-%m-%d %H:%M}, {WEEKDAYS[now.weekday()]} гараг. Timezone {settings.timezone}.\n"
-        "Turn words like 'өнөөдөр', 'маргааш', 'нөгөөдөр', 'баасан гарагт', '3 цагт' into exact "
-        "ISO dates and times. 'X цаг' between 1 and 7 usually means afternoon (13:00-19:00).\n"
-        "\nHOW YOU WORK\n"
+        + TIME_RULE
+        + "\nHOW YOU WORK\n"
         "- Decide yourself. When a request is clear enough, do it now with tools. Do not ask for "
         "permission, and do not ask the user to choose something you can find out yourself.\n"
         "- Use the whole conversation. Your earlier messages in this chat are true: what they say "
@@ -213,7 +229,7 @@ def run_agent(user_id: uuid.UUID, user_text: str, history: list[dict] | None = N
     on_mac = any(name in tools for name in MAC_TOOLS)
     messages = [{"role": "system", "content": system_prompt(about, on_mac)}]
     messages += history or []
-    messages.append({"role": "user", "content": user_text})
+    messages.append({"role": "user", "content": with_time(user_text)})
     result = AgentResult(reply="")
     # Addresses we trust for sending without asking: what the user said or wrote, and their contacts
     trusted = {e.lower() for e in find_emails(user_text + " " + about.get("people", ""))}
