@@ -1,13 +1,15 @@
 """Who is calling? Every /api request carries the Supabase login token:
     Authorization: Bearer <access_token>
-We ask Supabase if the token is real, then make sure the user has a profile row."""
+We ask Supabase if the token is real, then make sure the user has a profile row.
+profiles.role says if the user is an admin ('admin') or a normal user ('user')."""
 
 import time
 import uuid
 from dataclasses import dataclass
 
 import httpx
-from fastapi import Header, HTTPException
+from fastapi import Depends, Header, HTTPException
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.config import settings
@@ -61,4 +63,19 @@ async def get_current_user(authorization: str = Header(default="")) -> CurrentUs
     user = await _ask_supabase(token)
     _ensure_profile(user)
     _cache[token] = (user, time.time() + CACHE_SECONDS)
+    return user
+
+
+def get_role(user_id: uuid.UUID) -> str:
+    """'admin' or 'user'. Read from the database every time, so a change works at once."""
+    with engine.connect() as connection:
+        role = connection.execute(
+            select(Profile.role).where(Profile.id == user_id)
+        ).scalar_one_or_none()
+    return role or "user"
+
+
+async def require_admin(user: CurrentUser = Depends(get_current_user)) -> CurrentUser:
+    if get_role(user.id) != "admin":
+        raise HTTPException(403, "Энэ хэсэг зөвхөн админд нээлттэй")
     return user

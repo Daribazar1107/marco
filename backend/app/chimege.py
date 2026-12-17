@@ -1,15 +1,17 @@
-"""Chimege speech-to-text (cloud API, Mongolian company).
+"""Chimege speech-to-text and text-to-speech (cloud API, Mongolian company).
 
 Turn it on in .env:
     STT_PROVIDER=chimege
     CHIMEGE_TOKEN=...            (console.chimege.com)
+The voice is picked in Тохиргоо ("chimege:..." voices), see app/voice.py.
 
 API manual: https://docs.api.chimege.com/v1.2/en/
-    POST https://api.chimege.com/v1.2/transcribe
-    headers: Token, Content-Type: application/octet-stream, Punctuate: true
-    body: the audio file (we send 16 kHz mono WAV)
+    POST /transcribe     headers: Token, Punctuate: true      body: 16 kHz mono WAV -> text
+    POST /synthesize     headers: Token, voice-id, speed      body: text -> WAV (audio/x-wav)
+    POST /normalize-text body: text -> numbers and abbreviations written out in words
 """
 
+import asyncio
 import io
 import wave
 
@@ -41,6 +43,77 @@ def _read_text(response: httpx.Response) -> str:
                     return data[key]
         return str(data)
     return response.text
+
+
+TTS_MAX_CHARS = 200  # Chimege counts (and limits) text to speech in 200-character pieces
+
+
+def split_text(text: str, limit: int = TTS_MAX_CHARS) -> list[str]:
+    """Cut a long answer at sentence ends (then commas, then spaces) so each piece fits."""
+    pieces, rest = [], text.strip()
+    while len(rest) > limit:
+        cut = max(rest.rfind(mark, 0, limit) for mark in (". ", "? ", "! "))
+        if cut <= 0:
+            cut = rest.rfind(", ", 0, limit)
+        if cut <= 0:
+            cut = rest.rfind(" ", 0, limit)
+        if cut <= 0:
+            cut = limit - 1
+        pieces.append(rest[: cut + 1].strip())
+        rest = rest[cut + 1 :].strip()
+    if rest:
+        pieces.append(rest)
+    return pieces
+
+
+def join_wav(parts: list[bytes]) -> bytes:
+    """Several WAV files with the same format -> one WAV file."""
+    if len(parts) == 1:
+        return parts[0]
+    frames, params = [], None
+    for part in parts:
+        with wave.open(io.BytesIO(part)) as wav:
+            params = params or wav.getparams()
+            frames.append(wav.readframes(wav.getnframes()))
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as wav:
+        wav.setparams(params)
+        wav.writeframes(b"".join(frames))
+    return buffer.getvalue()
+
+
+async def synthesize(text: str, voice_id: str = "FEMALE3v2", speed: float = 1.0) -> bytes:
+    """Text -> WAV with a Chimege voice (voice_id: MALE1v2, FEMALE3v2, ...)."""
+    token = settings.chimege_tts_token or settings.chimege_token
+    if not token:
+        raise RuntimeError("CHIMEGE_TOKEN-ийг .env файлд тохируулна уу")
+    auth = {settings.chimege_token_header: token}
+
+    async with httpx.AsyncClient(timeout=30) as client:
+        if any(ch.isdigit() for ch in text):
+            # "15:00", "2026-11-24" -> words, otherwise the voice skips or misreads them
+            normalize_url = settings.chimege_tts_url.rsplit("/", 1)[0] + "/normalize-text"
+            try:
+                response = await client.post(
+                    normalize_url, headers={**auth, "Content-Type": "text/plain"}, content=text.encode("utf-8")
+                )
+                if response.status_code == 200 and response.text.strip():
+                    text = response.text.strip()
+            except httpx.HTTPError:
+                pass  # read the original text then
+
+        headers = {**auth, "Content-Type": "plain/text", "voice-id": voice_id, "speed": f"{speed:.2f}"}
+        responses = await asyncio.gather(
+            *(client.post(settings.chimege_tts_url, headers=headers, content=piece.encode("utf-8"))
+              for piece in split_text(text))
+        )
+
+    parts = []
+    for response in responses:
+        if response.status_code != 200 or not response.content.startswith(b"RIFF"):
+            raise RuntimeError(f"Chimege TTS {response.status_code}: {response.text[:200]}")
+        parts.append(response.content)
+    return join_wav(parts)
 
 
 async def transcribe(samples: np.ndarray) -> str:

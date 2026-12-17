@@ -16,8 +16,11 @@ FastAPI (backend/app)
    tools.py        5 tool: calendar үүсгэх/харах, contacts хайх, мэйл ноорог/илгээх
    google_auth.py  Google OAuth, хэрэглэгч бүрийн token
    voice.py        текст → яриа   (edge-tts, mn-MN-BataaNeural)
+   metrics.py      хүсэлт бүрийн STT / LLM / tool / TTS хугацааг хадгална
    ▼
-Supabase Postgres: profiles, conversations, messages, google_tokens
+Supabase Postgres: profiles, conversations, messages, google_tokens, request_logs
+
+Browser (static/admin.html)  ── админ самбар: хэрэглэгчид, хугацаа, CSV
 ```
 
 `send_email` шууд ажиллахгүй: хэрэглэгч "Тийм" дарсны дараа л илгээнэ (human-in-the-loop).
@@ -37,6 +40,10 @@ Supabase Postgres: profiles, conversations, messages, google_tokens
 | `app/voice.py`, `app/chimege.py` | Яриа таних, дуу үүсгэх |
 | `app/static/index.html` | Марко-гийн вэб хуудас |
 | `app/static/tools.html` | Өмнөх яриа ↔ текст туршилтын хуудас (`/tools`) |
+| `app/metrics.py` | Хүсэлтийн хугацааг хадгалах, админы статистик, CSV |
+| `app/admin.py` | Хэрэглэгчийн жагсаалт, устгах, админ эрх өгөх |
+| `app/routes/admin.py` | `/api/me`, `/api/admin/...` (зөвхөн админ) |
+| `app/static/admin.html` | Админ самбар (`/admin`) |
 
 ## Анх удаа тохируулах
 
@@ -83,6 +90,29 @@ uvicorn app.main:app --reload --port 8000
 ```
 Browser: http://localhost:8000 → бүртгүүлэх/нэвтрэх → **Google холбох** → 🎤 эсвэл Space.
 
+## Админ
+
+**1. Хүснэгт нэмэх** (`request_logs`, эрхийн шалгалт):
+```bash
+cd backend
+alembic upgrade head
+```
+
+**2. Өөрийгөө админ болгох.** Эхлээд Маркод нэг удаа нэвтэрсэн байх ёстой:
+```bash
+python -m app.admin таны@имэйл.com            # эрх өгөх
+python -m app.admin таны@имэйл.com --remove   # эрх хасах
+```
+
+**3.** Чатын хажуугийн цэсэнд **Админ самбар** товч гарна (http://localhost:8000/admin).
+Тэнд:
+- дундаж хариу өгөх хугацаа STT / LLM / tool / TTS-ээр задарсан, 5 секундийн зорилттой харьцуулсан
+- өдөр бүрийн хүсэлт, алдааны хувь, аль функц хэдэн удаа дуудагдсан
+- хэрэглэгчдийн жагсаалт, устгах
+- **CSV татах**: «Бүх хүсэлт» нь зөвхөн тоо (бусдын яриа админд харагдахгүй),
+  «Миний хүсэлт, бичвэртэй» нь өөрийн хүсэлтийн танигдсан бичвэртэй. Туршилтын
+  бүлгийн WER болон хугацааны хэмжилтийг энэ файлаас Excel-д хийнэ.
+
 ## Chimege руу шилжих
 
 Token болон баримт бичиг ирмэгц `.env`:
@@ -103,3 +133,39 @@ CHIMEGE_TOKEN_HEADER=...
 - «Болдод мэйлийн ноорог бичээд хадгал»
 
 Хариу бүрийн дээрх 🔧 мөрийг дарвал AI ямар tool-ыг ямар параметртэй дуудсан нь харагдана.
+
+## Frontend (React + TypeScript)
+
+Вэб хуудас `frontend/` хавтаст байна (Vite + React + TypeScript). Node.js 22 хэрэгтэй (`brew install node`).
+
+```bash
+cd frontend
+npm install          # анх удаа
+```
+
+**Хөгжүүлэх үед** (өөрчлөлт шууд харагдана): хоёр terminal
+```bash
+cd backend && source .venv/bin/activate && uvicorn app.main:app --reload --port 8000
+cd frontend && npm run dev          # http://localhost:5173
+```
+Энэ үед `backend/.env`-д `FRONTEND_URL=http://localhost:5173` нэмнэ (Google холбосны дараа 5173 руу буцна),
+мөн Supabase → Authentication → URL Configuration → Redirect URLs-д `http://localhost:5173/**` нэмнэ.
+
+**Ашиглах / үзүүлэх үед**: нэг сервер
+```bash
+cd frontend && npm run build        # frontend/dist үүснэ
+cd ../backend && uvicorn app.main:app --port 8000   # http://localhost:8000
+```
+`frontend/dist` байхгүй бол хуучин `app/static/index.html` харагдана.
+
+| Файл | Үүрэг |
+|---|---|
+| `src/App.tsx` | Нэвтрэлт → анх удаа «Танилцъя» → чат |
+| `src/pages/Login.tsx` | Имэйл/нууц үг, Google, нууц үг сэргээх |
+| `src/pages/Onboarding.tsx` | «Танилцъя» 3 алхам (`/api/about`) |
+| `src/pages/Shell.tsx`, `components/Sidebar.tsx` | Хажуу цэс, ярианы түүх |
+| `src/pages/Chat.tsx`, `components/Message.tsx` | Чат, микрофон, «Илгээх үү?» карт |
+| `src/lib/useConversation.ts`, `lib/useRecorder.ts` | Мессеж илгээх, бичлэг хийх логик |
+| `src/pages/Connections.tsx`, `pages/Settings.tsx` | Холболтууд, Тохиргоо |
+| `src/admin/AdminPage.tsx` | Админ самбар (`/admin`) |
+

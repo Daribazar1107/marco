@@ -33,16 +33,12 @@ SCOPES = [
 CLIENT_FILE = BACKEND_DIR / settings.google_client_file
 REDIRECT_URI = f"{settings.public_url}/api/google/callback"
 
-# Google allows plain http only for localhost; oauthlib needs to be told
 if settings.public_url.startswith("http://localhost"):
     os.environ.setdefault("OAUTHLIB_INSECURE_TRANSPORT", "1")
-# Google may give back scopes the user granted earlier; don't treat that as an error
 os.environ.setdefault("OAUTHLIB_RELAX_TOKEN_SCOPE", "1")
 
-# Which user the agent is working for right now (set before tools run)
 current_user_id: ContextVar[uuid.UUID] = ContextVar("current_user_id")
 
-# state -> (user_id, code_verifier, expires). Lives in memory: fine for one server.
 _pending: dict[str, tuple[uuid.UUID, str, float]] = {}
 STATE_SECONDS = 600
 

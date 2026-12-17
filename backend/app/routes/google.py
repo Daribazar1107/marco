@@ -3,6 +3,7 @@ from fastapi.responses import RedirectResponse
 
 from app import google_auth
 from app.auth import CurrentUser, get_current_user
+from app.config import settings
 
 router = APIRouter(prefix="/api/google", tags=["google"])
 
@@ -20,12 +21,12 @@ def connect(user: CurrentUser = Depends(get_current_user)):
 def callback(state: str = "", code: str = "", error: str = ""):
     """Google sends the user back here after the consent page."""
     if error or not code:
-        return RedirectResponse("/?google=cancelled")
+        return RedirectResponse(f"{settings.frontend_url}/?google=cancelled")
     try:
         google_auth.handle_callback(state, code)
     except Exception:
-        return RedirectResponse("/?google=error")
-    return RedirectResponse("/?google=connected")
+        return RedirectResponse(f"{settings.frontend_url}/?google=error")
+    return RedirectResponse(f"{settings.frontend_url}/?google=connected")
 
 
 @router.get("/status")

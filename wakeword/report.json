@@ -1,0 +1,188 @@
+{
+  "trained_at": "2026-12-16 12:38",
+  "method": "5-fold cross-validation by file; final model trained on all files",
+  "threshold": 0.95,
+  "files": {
+    "hey": 42,
+    "synth_hey": 293,
+    "similar": 32,
+    "synth_not": 298,
+    "talk": 10,
+    "others": 0
+  },
+  "skipped_bad_takes": [
+    "hey/0002.wav",
+    "hey/0004.wav",
+    "hey/0018.wav",
+    "hey/0019.wav",
+    "hey/0020.wav",
+    "hey/0026.wav",
+    "hey/0029.wav",
+    "hey/0041.wav"
+  ],
+  "test_talk_minutes": 10.0,
+  "train_windows": {
+    "hey": 6021,
+    "similar": 39151,
+    "other": 20437
+  },
+  "network": "1536 -> 64 -> 1 (ReLU, sigmoid), 3000 steps",
+  "others": null,
+  "table": [
+    {
+      "threshold": 0.3,
+      "recall": 0.9761904761904762,
+      "recall_std_over_folds": 0.04444444444444447,
+      "recall_noisy_10db": 0.9761904761904762,
+      "synth_voices_recall": 1.0,
+      "similar_false": 0.04242424242424243,
+      "own_similar_false": 0.125,
+      "half_word_false": 0.5714285714285714,
+      "false_per_hour": 42.0
+    },
+    {
+      "threshold": 0.35,
+      "recall": 0.9761904761904762,
+      "recall_std_over_folds": 0.04444444444444447,
+      "recall_noisy_10db": 0.9761904761904762,
+      "synth_voices_recall": 1.0,
+      "similar_false": 0.03939393939393939,
+      "own_similar_false": 0.09375,
+      "half_word_false": 0.5476190476190477,
+      "false_per_hour": 42.0
+    },
+    {
+      "threshold": 0.4,
+      "recall": 0.9761904761904762,
+      "recall_std_over_folds": 0.04444444444444447,
+      "recall_noisy_10db": 0.9761904761904762,
+      "synth_voices_recall": 1.0,
+      "similar_false": 0.03333333333333333,
+      "own_similar_false": 0.09375,
+      "half_word_false": 0.5238095238095238,
+      "false_per_hour": 42.0
+    },
+    {
+      "threshold": 0.45,
+      "recall": 0.9761904761904762,
+      "recall_std_over_folds": 0.04444444444444447,
+      "recall_noisy_10db": 0.9761904761904762,
+      "synth_voices_recall": 1.0,
+      "similar_false": 0.02727272727272727,
+      "own_similar_false": 0.09375,
+      "half_word_false": 0.47619047619047616,
+      "false_per_hour": 42.0
+    },
+    {
+      "threshold": 0.5,
+      "recall": 0.9761904761904762,
+      "recall_std_over_folds": 0.04444444444444447,
+      "recall_noisy_10db": 0.9761904761904762,
+      "synth_voices_recall": 1.0,
+      "similar_false": 0.024242424242424242,
+      "own_similar_false": 0.09375,
+      "half_word_false": 0.40476190476190477,
+      "false_per_hour": 36.0
+    },
+    {
+      "threshold": 0.55,
+      "recall": 0.9761904761904762,
+      "recall_std_over_folds": 0.04444444444444447,
+      "recall_noisy_10db": 0.9523809523809523,
+      "synth_voices_recall": 1.0,
+      "similar_false": 0.024242424242424242,
+      "own_similar_false": 0.09375,
+      "half_word_false": 0.3333333333333333,
+      "false_per_hour": 30.0
+    },
+    {
+      "threshold": 0.6,
+      "recall": 0.9761904761904762,
+      "recall_std_over_folds": 0.04444444444444447,
+      "recall_noisy_10db": 0.9523809523809523,
+      "synth_voices_recall": 1.0,
+      "similar_false": 0.01818181818181818,
+      "own_similar_false": 0.03125,
+      "half_word_false": 0.3333333333333333,
+      "false_per_hour": 24.0
+    },
+    {
+      "threshold": 0.65,
+      "recall": 0.9761904761904762,
+      "recall_std_over_folds": 0.04444444444444447,
+      "recall_noisy_10db": 0.9523809523809523,
+      "synth_voices_recall": 1.0,
+      "similar_false": 0.01818181818181818,
+      "own_similar_false": 0.03125,
+      "half_word_false": 0.30952380952380953,
+      "false_per_hour": 24.0
+    },
+    {
+      "threshold": 0.7,
+      "recall": 0.9761904761904762,
+      "recall_std_over_folds": 0.04444444444444447,
+      "recall_noisy_10db": 0.9285714285714286,
+      "synth_voices_recall": 1.0,
+      "similar_false": 0.01818181818181818,
+      "own_similar_false": 0.03125,
+      "half_word_false": 0.2857142857142857,
+      "false_per_hour": 24.0
+    },
+    {
+      "threshold": 0.75,
+      "recall": 0.9761904761904762,
+      "recall_std_over_folds": 0.04444444444444447,
+      "recall_noisy_10db": 0.9285714285714286,
+      "synth_voices_recall": 1.0,
+      "similar_false": 0.012121212121212121,
+      "own_similar_false": 0.0,
+      "half_word_false": 0.2619047619047619,
+      "false_per_hour": 12.0
+    },
+    {
+      "threshold": 0.8,
+      "recall": 0.9761904761904762,
+      "recall_std_over_folds": 0.04444444444444447,
+      "recall_noisy_10db": 0.9047619047619048,
+      "synth_voices_recall": 1.0,
+      "similar_false": 0.012121212121212121,
+      "own_similar_false": 0.0,
+      "half_word_false": 0.16666666666666666,
+      "false_per_hour": 12.0
+    },
+    {
+      "threshold": 0.85,
+      "recall": 0.9761904761904762,
+      "recall_std_over_folds": 0.04444444444444447,
+      "recall_noisy_10db": 0.8809523809523809,
+      "synth_voices_recall": 0.9931740614334471,
+      "similar_false": 0.012121212121212121,
+      "own_similar_false": 0.0,
+      "half_word_false": 0.11904761904761904,
+      "false_per_hour": 12.0
+    },
+    {
+      "threshold": 0.9,
+      "recall": 0.9761904761904762,
+      "recall_std_over_folds": 0.04444444444444447,
+      "recall_noisy_10db": 0.8809523809523809,
+      "synth_voices_recall": 0.9931740614334471,
+      "similar_false": 0.00909090909090909,
+      "own_similar_false": 0.0,
+      "half_word_false": 0.07142857142857142,
+      "false_per_hour": 6.0
+    },
+    {
+      "threshold": 0.95,
+      "recall": 0.9761904761904762,
+      "recall_std_over_folds": 0.04444444444444447,
+      "recall_noisy_10db": 0.8333333333333334,
+      "synth_voices_recall": 0.9931740614334471,
+      "similar_false": 0.006060606060606061,
+      "own_similar_false": 0.0,
+      "half_word_false": 0.047619047619047616,
+      "false_per_hour": 0.0
+    }
+  ],
+  "seconds": 345
+}

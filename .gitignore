@@ -1,6 +1,12 @@
 .env
+.env.*
+!.env.example
 .venv/
 __pycache__/
 credentials.json
 token.json
 .DS_Store
+
+# «Hey Marco» training sound (your voice) and downloaded feature models
+wakeword/data/
+wakeword/features/

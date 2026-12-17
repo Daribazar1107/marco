@@ -5,13 +5,19 @@ to decide which one fits the user's request. Results are returned as short
 Mongolian text so the AI can repeat them to the user.
 """
 
+import ast
 import base64
+import math
+import operator
+import uuid
 from datetime import date, datetime, timedelta
 from email.mime.text import MIMEText
 from zoneinfo import ZoneInfo
 
 from app.config import settings
 from app.google_auth import get_service
+from app import mac
+from app.web import read_webpage, web_search
 
 TZ = ZoneInfo(settings.timezone)
 
@@ -171,6 +177,58 @@ def send_email(to: str, subject: str, body: str) -> str:
     return f"Имэйл илгээгдлээ: {to} руу, гарчиг «{subject}»."
 
 
+# ---------------------------------------------------------------- Calculator
+
+_OPS = {
+    ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
+    ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod, ast.Pow: operator.pow,
+    ast.USub: operator.neg, ast.UAdd: operator.pos,
+}
+_FUNCS = {"sqrt": math.sqrt, "abs": abs, "round": round, "sin": math.sin, "cos": math.cos, "tan": math.tan,
+          "log": math.log10, "ln": math.log, "pi": math.pi, "e": math.e}
+
+
+def _eval(node):
+    """Only numbers, + - * / // % ** and the functions above: never runs other code."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return node.value
+    if isinstance(node, ast.BinOp) and type(node.op) in _OPS:
+        left, right = _eval(node.left), _eval(node.right)
+        if isinstance(node.op, ast.Pow) and abs(right) > 1000:
+            raise ValueError("зэрэг хэт том")
+        return _OPS[type(node.op)](left, right)
+    if isinstance(node, ast.UnaryOp) and type(node.op) in _OPS:
+        return _OPS[type(node.op)](_eval(node.operand))
+    if isinstance(node, ast.Name) and isinstance(_FUNCS.get(node.id), float):
+        return _FUNCS[node.id]
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and callable(_FUNCS.get(node.func.id)):
+        return _FUNCS[node.func.id](*[_eval(a) for a in node.args])
+    raise ValueError("зөвхөн тоо болон + - * / ашиглана")
+
+
+def calculate(expression: str) -> str:
+    """Calculate a math expression exactly (never do arithmetic in your head), e.g. "1250000 * 0.15" or "sqrt(144) + 2**10".
+
+    Args:
+        expression: Math using numbers, + - * / // % ** ( ) and sqrt, round, abs, sin, cos, log, pi
+
+    Returns:
+        The result
+    """
+    text = expression.replace("×", "*").replace("÷", "/").replace("^", "**").replace(",", "")
+    try:
+        value = _eval(ast.parse(text, mode="eval").body)
+    except ZeroDivisionError:
+        return "Тэгд хуваах боломжгүй."
+    except Exception as error:
+        return f"Тооцоолж чадсангүй: {error}"
+    if isinstance(value, float) and value.is_integer() and abs(value) < 1e15:
+        value = int(value)
+    if isinstance(value, float):
+        value = round(value, 10)
+    return f"{expression} = {value:,}".replace(",", " ")
+
+
 # ---------------------------------------------------------------- Registry
 
 TOOLS = {
@@ -181,10 +239,22 @@ TOOLS = {
         search_contacts,
         draft_email,
         send_email,
+        web_search,  # app/web.py: when something is not in the user's Google account
+        read_webpage,
+        calculate,
     ]
 }
 
-# These can't be undone, so Marco asks "Илгээх үү?" before running them
+MAC_TOOLS = {tool.__name__: tool for tool in mac.TOOLS}
+
+
+def tools_for(user_id: uuid.UUID) -> dict:
+    """The tools this user's Marco may use: the owner of this Mac also gets app/mac.py."""
+    if mac.allowed(user_id):
+        return {**TOOLS, **MAC_TOOLS}
+    return dict(TOOLS)
+
+# send_email can't be undone: the agent asks first unless the address is trusted (agent.py)
 NEEDS_CONFIRMATION = {"send_email"}
 
 
@@ -192,4 +262,4 @@ def describe(tool: str, args: dict) -> str:
     """Short Mongolian summary shown on the confirm card."""
     if tool == "send_email":
         return f"{args.get('to')} руу «{args.get('subject')}» гарчигтай имэйл илгээх"
-    return f"{tool}({args})"
+    return mac.describe(tool, args) or f"{tool}({args})"

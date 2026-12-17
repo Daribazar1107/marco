@@ -10,7 +10,7 @@ from sqlalchemy import delete, func, insert, select
 from app.db import engine
 from app.models import Conversation, Message
 
-HISTORY_LIMIT = 10  # messages the AI sees (more = slower)
+HISTORY_LIMIT = 20  # messages the AI sees (more = slower, fewer = Marco forgets)
 
 
 def get_or_create(user_id: uuid.UUID, conversation_id: int | None) -> int:
@@ -101,3 +101,9 @@ def remove(user_id: uuid.UUID, conversation_id: int) -> bool:
             return False
         connection.execute(delete(Conversation).where(Conversation.id == conversation_id))
     return True
+
+
+def remove_all(user_id: uuid.UUID) -> int:
+    """Delete every conversation of this user (Тохиргоо -> Бүх яриаг устгах)."""
+    with engine.begin() as connection:
+        return connection.execute(delete(Conversation).where(Conversation.user_id == user_id)).rowcount

@@ -4,7 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Марко</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%232B4A9E'/><text x='16' y='22' font-family='Georgia' font-size='18' fill='white' text-anchor='middle'>М</text></svg>">
+  <script>
+    // theme chosen in Тохиргоо, applied before the page paints
+    try {
+      const theme = JSON.parse(localStorage.getItem("marco.prefs") || "{}").theme;
+      if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+    } catch (error) {}
+  </script>
+  <link rel="icon" type="image/png" href="/static/img/favicon-64.png">
+  <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,500&display=swap&subset=cyrillic,cyrillic-ext" rel="stylesheet">
@@ -26,13 +34,22 @@
       --serif: "Literata", Georgia, serif;
       --sans: "Golos Text", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
       --mono: ui-monospace, Menlo, monospace;
+      --hover: rgba(29, 36, 51, 0.05);
+      --active: rgba(29, 36, 51, 0.085);
     }
     @media (prefers-color-scheme: dark) {
-      :root {
+      :root:not([data-theme="light"]) {
         --bg: #15181E; --panel: #1B1F27; --surface: #222733; --ink: #E6E8EE; --muted: #959CAB;
         --line: #2E3442; --accent: #8EA8EE; --accent-ink: #10162A; --accent-soft: #263152;
         --rec: #EE7B66; --ok: #6CC495; --warn-bg: #2C2717; --warn-line: #5E5024;
+        --hover: rgba(255, 255, 255, 0.05); --active: rgba(255, 255, 255, 0.09);
       }
+    }
+    :root[data-theme="dark"] {
+        --bg: #15181E; --panel: #1B1F27; --surface: #222733; --ink: #E6E8EE; --muted: #959CAB;
+        --line: #2E3442; --accent: #8EA8EE; --accent-ink: #10162A; --accent-soft: #263152;
+        --rec: #EE7B66; --ok: #6CC495; --warn-bg: #2C2717; --warn-line: #5E5024;
+        --hover: rgba(255, 255, 255, 0.05); --active: rgba(255, 255, 255, 0.09);
     }
     * { box-sizing: border-box; }
     html, body { height: 100%; }
@@ -44,13 +61,41 @@
 
     /* ============ Login ============ */
     .login { min-height: 100%; display: grid; place-items: center; padding: 24px; }
-    .login-card { width: 100%; max-width: 380px; }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .mark { width: 30px; height: 30px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font: 500 17px/1 var(--serif); flex-shrink: 0; }
-    .login h1 { font: 400 34px/1.2 var(--serif); margin: 28px 0 6px; letter-spacing: -0.01em; }
-    .login p.lead { color: var(--muted); margin: 0 0 28px; }
-    .field { display: block; margin-bottom: 14px; font-size: 14px; color: var(--muted); }
-    .field input { display: block; width: 100%; margin-top: 6px; font: inherit; font-size: 16px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; }
+    .cat { display: block; flex-shrink: 0; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cat { filter: invert(0.9); } }
+    :root[data-theme="dark"] .cat { filter: invert(0.9); }
+    .auth { width: 100%; max-width: 440px; background: var(--surface); border-radius: 28px; padding: 40px 40px 36px; box-shadow: 0 1px 2px rgba(29, 36, 51, 0.04), 0 28px 70px -30px rgba(29, 36, 51, 0.22); }
+    .auth-mark { display: flex; justify-content: center; margin-bottom: 18px; }
+    .auth h1 { font: 500 27px/1.25 var(--sans); letter-spacing: -0.02em; text-align: center; margin: 0 0 30px; }
+    .auth-step { display: flex; flex-direction: column; gap: 12px; }
+    .auth-btn { width: 100%; height: 52px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); background: var(--surface); color: var(--ink); font-size: 16.5px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .auth-btn:hover { background: var(--hover); }
+    .auth-btn.dark { background: var(--ink); color: var(--bg); border-color: transparent; }
+    .auth-btn.dark:hover { opacity: 0.9; background: var(--ink); }
+    .auth-btn:disabled { opacity: 0.55; cursor: wait; }
+    .auth-btn .icon { width: 20px; height: 20px; }
+    /* Google's own colour "G", always on white (their sign-in branding rule) */
+    .g-logo { width: 26px; height: 26px; border-radius: 50%; background: #fff; display: grid; place-items: center; flex-shrink: 0; }
+    .g-logo img { width: 18px; height: 18px; display: block; }
+    .g-logo .icon { display: none; width: 18px; height: 18px; color: #1f1f1f; }
+    .g-logo.failed img { display: none; }
+    .g-logo.failed .icon { display: block; }
+    .or { display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 14px; margin: 8px 0; }
+    .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+    .auth-input { width: 100%; height: 52px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); padding: 0 22px; font: inherit; font-size: 16.5px; color: var(--ink); outline: none; }
+    .auth-input::placeholder { color: var(--muted); }
+    .auth-input:focus { border-color: var(--accent); background: var(--surface); }
+    .auth-input:focus-visible { outline: none; }
+    .auth-input.locked { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); }
+    .auth-input.locked span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .auth-switch { text-align: center; font-size: 15px; color: var(--muted); margin: 8px 0 0; }
+    .auth-msg { text-align: center; color: var(--muted); margin: -14px 0 14px; line-height: 1.55; }
+    .auth-msg b { color: var(--ink); font-weight: 500; }
+    .auth-forgot { display: flex; justify-content: flex-start; padding: 0 22px; margin: -2px 0 2px; font-size: 14.5px; }
+    .auth-error { text-align: center; font-size: 14.5px; color: var(--rec); margin: 16px 0 0; }
+    .auth-error.info { color: var(--muted); }
+    .auth-error:empty { display: none; }
     .row { display: flex; gap: 8px; }
     .btn { border: 1px solid transparent; border-radius: 10px; padding: 10px 16px; font-weight: 500; font-size: 15px; background: var(--accent); color: var(--accent-ink); }
     .btn:hover { filter: brightness(1.08); }
@@ -62,31 +107,43 @@
     .error { color: var(--rec); }
 
     /* ============ App shell ============ */
-    .app { display: grid; grid-template-columns: 272px 1fr; height: 100%; }
-    .sidebar { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
-    .side-top { padding: 16px 14px 8px; display: flex; flex-direction: column; gap: 14px; }
-    .side-top .brand { padding: 2px 6px; font: 500 19px/1 var(--serif); }
-    .new-chat { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); text-align: left; font-weight: 500; font-size: 15px; }
-    .new-chat:hover { border-color: var(--accent); }
-    .history { flex: 1; overflow-y: auto; padding: 6px 8px 12px; }
-    .history h2 { font: 500 12.5px/1 var(--sans); color: var(--muted); margin: 18px 8px 6px; }
-    .conv { display: flex; align-items: center; border-radius: 8px; }
-    .conv:hover, .conv.active { background: rgba(43, 74, 158, 0.09); }
-    .conv button.open { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 7px 8px; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .conv button.del { border: 0; background: none; padding: 6px; color: var(--muted); opacity: 0; border-radius: 6px; }
+    .app { display: grid; grid-template-columns: 260px minmax(0, 1fr); height: 100%; }
+    .app > .view { grid-column: 2; min-height: 0; }
+    .app.collapsed { grid-template-columns: 0 minmax(0, 1fr); }
+    .app.collapsed .sidebar { visibility: hidden; }
+    .sidebar { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+    .side-head { display: flex; align-items: center; gap: 2px; padding: 12px 10px 8px 18px; }
+    .side-head .brand { flex: 1; gap: 8px; font: 600 19px/1 var(--sans); letter-spacing: -0.01em; }
+    .icon-btn { border: 0; background: none; width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; color: var(--muted); }
+    .icon-btn:hover { background: var(--hover); color: var(--ink); }
+    .search { padding: 2px 10px 6px; }
+    .search input { width: 100%; font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; outline: none; }
+    .search input:focus { border-color: var(--accent); }
+    .menu { display: flex; flex-direction: column; gap: 1px; padding: 4px 8px 4px; }
+    .item { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: none; border-radius: 10px; padding: 9px 10px; font-size: 15.5px; text-align: left; color: var(--ink); text-decoration: none; }
+    .item:hover { background: var(--hover); }
+    .item.active { background: var(--active); }
+    .item .icon { width: 20px; height: 20px; }
+    .history { flex: 1; overflow-y: auto; padding: 4px 8px 12px; }
+    .history h2 { font: 400 14.5px/1 var(--sans); color: var(--muted); margin: 22px 10px 10px; }
+    .conv { display: flex; align-items: center; border-radius: 10px; }
+    .conv:hover { background: var(--hover); }
+    .conv.active { background: var(--active); }
+    .conv button.open { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 8px 10px; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .conv button.del { border: 0; background: none; padding: 6px; margin-right: 4px; color: var(--muted); opacity: 0; border-radius: 6px; }
     .conv:hover button.del, .conv.active button.del, .conv button.del:focus-visible { opacity: 1; }
     .conv button.del:hover { color: var(--rec); }
-    .history .empty-list { color: var(--muted); font-size: 14px; padding: 8px; }
-    .side-bottom { border-top: 1px solid var(--line); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
-    .google { display: flex; align-items: center; gap: 8px; }
-    .google .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
-    .google button { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 10px; font-size: 14px; width: 100%; text-align: left; }
-    .google button:hover { border-color: var(--accent); }
-    .me { display: flex; align-items: center; gap: 10px; }
-    .me .avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 600; font-size: 13px; flex-shrink: 0; }
-    .me .email { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .me button { border: 0; background: none; color: var(--muted); padding: 4px; border-radius: 6px; }
-    .me button:hover { color: var(--ink); }
+    .conv button.del .icon { width: 17px; height: 17px; }
+    .history .empty-list { color: var(--muted); font-size: 14px; padding: 4px 10px; }
+    .me { border-top: 1px solid var(--line); padding: 8px; }
+    .me button { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: none; border-radius: 10px; padding: 8px; text-align: left; }
+    .me button:hover { background: var(--hover); }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 600; font-size: 13px; flex-shrink: 0; letter-spacing: 0.02em; }
+    .me .who { flex: 1; min-width: 0; line-height: 1.3; }
+    .me .email { display: block; font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .me .role { display: block; font-size: 13.5px; color: var(--muted); }
+    .reopen { position: absolute; top: 10px; left: 10px; z-index: 5; display: none; gap: 2px; }
+    .app.collapsed .reopen { display: flex; }
 
     .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
     .topbar { display: none; }
@@ -107,7 +164,7 @@
     .thread { display: flex; flex-direction: column; gap: 22px; }
     .user-msg { align-self: flex-end; max-width: 80%; background: var(--accent-soft); padding: 10px 16px; border-radius: 18px 18px 4px 18px; white-space: pre-wrap; word-wrap: break-word; }
     .bot { display: grid; grid-template-columns: 30px 1fr; gap: 14px; align-items: start; }
-    .bot .mark { margin-top: 1px; }
+    .bot .cat { margin-top: -2px; }
     .bot-body { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
     .bot-text { white-space: pre-wrap; word-wrap: break-word; font-size: 16.5px; line-height: 1.65; }
     .bot-text.fail { color: var(--rec); }
@@ -164,16 +221,100 @@
     .rec-time { font-variant-numeric: tabular-nums; color: var(--rec); font-weight: 500; min-width: 38px; }
     .foot { max-width: 740px; margin: 8px auto 0; text-align: center; font-size: 12.5px; color: var(--muted); min-height: 18px; }
 
+    /* ============ Pages: Холболтууд, Тохиргоо ============ */
+    .page { overflow-y: auto; position: relative; }
+    .page-inner { max-width: 720px; margin: 0 auto; padding: 56px 24px 72px; }
+    .page h1 { font: 600 30px/1.2 var(--sans); letter-spacing: -0.02em; margin: 0 0 32px; }
+    .group { margin-bottom: 30px; }
+    .group > h2 { font: 500 15px/1.3 var(--sans); margin: 0 0 10px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+    .line { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-top: 1px solid var(--line); }
+    .line:first-child { border-top: 0; }
+    .line > .icon { color: var(--muted); }
+    .line .txt { flex: 1; min-width: 0; }
+    .line .name { font-weight: 500; }
+    .line .desc { color: var(--muted); font-size: 14px; line-height: 1.45; }
+    .line.sub { padding: 11px 18px 11px 52px; }
+    .line.sub .name { font-weight: 400; font-size: 15px; }
+    .fine { color: var(--muted); font-size: 13.5px; margin: 10px 2px 0; }
+    .small-btn { border: 1px solid var(--line); background: var(--surface); border-radius: 9px; padding: 6px 12px; font-size: 14px; white-space: nowrap; color: var(--ink); text-decoration: none; }
+    .small-btn:hover { border-color: var(--accent); }
+    .small-btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+    .small-btn.danger { color: var(--rec); }
+    .small-btn.danger:hover { border-color: var(--rec); }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; padding: 3px; background: var(--bg); }
+    .seg button { border: 0; background: none; border-radius: 7px; padding: 5px 12px; font-size: 14px; color: var(--muted); }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(29, 36, 51, 0.12); }
+    .switch { width: 42px; height: 24px; border-radius: 999px; border: 0; background: var(--line); position: relative; flex-shrink: 0; transition: background 0.15s; }
+    .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 0.15s; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); }
+    .switch[aria-checked="true"] { background: var(--accent); }
+    .switch[aria-checked="true"]::after { transform: translateX(18px); }
+    .value { color: var(--muted); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
+    .page-status { font-size: 14px; color: var(--muted); margin: -12px 0 20px; }
+    .page-status:empty { display: none; }
+    .page-status.error { color: var(--rec); }
+    /* Холболтууд: shelves of rows, like a plugin directory */
+    .page-inner.wide { max-width: 900px; }
+    .page-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 40px; }
+    .page-head h1 { margin: 0; }
+    .find { display: flex; align-items: center; gap: 10px; width: 300px; border: 1px solid var(--line); border-radius: 999px; padding: 10px 18px; background: var(--surface); color: var(--muted); }
+    .find:focus-within { border-color: var(--accent); }
+    .find input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 15.5px; color: var(--ink); }
+    .find input::placeholder { color: var(--muted); }
+    .shelf { margin-bottom: 48px; }
+    .shelf-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+    .shelf-head h2 { font: 500 20px/1.3 var(--sans); margin: 0; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 56px; }
+    .tile-row { display: flex; align-items: center; gap: 16px; min-width: 0; }
+    .logo { width: 50px; height: 50px; border-radius: 13px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; color: var(--c); flex-shrink: 0; }
+    .logo .icon { width: 25px; height: 25px; stroke-width: 1.9; }
+    .tile-row .txt { flex: 1; min-width: 0; }
+    .tile-row .name { font-size: 17px; font-weight: 500; line-height: 1.35; }
+    .tile-row .desc { color: var(--muted); font-size: 15px; line-height: 1.4; }
+    .tile-row .desc.bad { color: var(--rec); font-size: 14px; }
+    .act { width: 40px; height: 40px; display: grid; place-items: center; flex-shrink: 0; color: var(--muted); }
+    .act button { width: 40px; height: 40px; border: 0; background: none; border-radius: 50%; display: grid; place-items: center; color: var(--ink); }
+    .act button:hover { background: var(--hover); }
+    .act .icon { width: 22px; height: 22px; }
+    .act.ok { color: var(--ok); }
+    .act.bad { color: var(--rec); }
+    .pill-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 8px 18px; font-size: 15px; font-weight: 500; white-space: nowrap; }
+    .pill-btn:hover { border-color: var(--ink); }
+    .pill-btn.dark { background: var(--ink); color: var(--bg); border-color: transparent; }
+    .pill-btn.dark:hover { opacity: 0.88; }
+    .no-match { color: var(--muted); padding: 8px 0 32px; }
+    .pw-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: center; }
+    .text-input { width: 100%; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 0 12px; font: inherit; font-size: 15px; color: var(--ink); outline: none; }
+    .text-input:focus { border-color: var(--accent); background: var(--surface); }
+    .pw-form .buttons { display: flex; gap: 8px; }
+    .value.error { color: var(--rec); }
+    .gnote { margin-top: 14px; font-size: 14.5px; color: var(--muted); text-align: center; }
+    .link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; font-size: inherit; }
+
     /* ============ Mobile ============ */
     @media (max-width: 820px) {
-      .app { grid-template-columns: 1fr; }
+      .app, .app.collapsed { grid-template-columns: minmax(0, 1fr); }
+      .app > .view { grid-column: 1; }
+      .app.collapsed .sidebar { visibility: visible; }
+      .reopen, .app.collapsed .reopen, #collapse { display: none; }
+      .page-inner { padding: 28px 18px 56px; }
+      .line { flex-wrap: wrap; }
+      .line .txt { flex: 1 1 190px; }
+      .grid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+      .pw-form { grid-template-columns: minmax(0, 1fr); }
+      .find { width: 100%; }
+      .page-head { margin-bottom: 28px; }
       .sidebar { position: fixed; inset: 0 auto 0 0; width: 284px; z-index: 20; transform: translateX(-100%); transition: transform 0.2s ease; }
       .app.nav-open .sidebar { transform: none; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.3); }
       .topbar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
       .topbar button { border: 0; background: none; padding: 6px; border-radius: 8px; }
-      .topbar .brand { font: 500 17px/1 var(--serif); }
+      .topbar .brand { font: 600 17px/1 var(--sans); }
       .column { padding: 22px 16px 16px; }
       .dock { padding: 0 12px max(12px, env(safe-area-inset-bottom)); }
+    }
+    @media (max-width: 480px) {
+      .login { padding: 0; place-items: stretch; }
+      .auth { max-width: none; border-radius: 0; box-shadow: none; padding: 64px 24px 32px; }
     }
     @media (prefers-reduced-motion: reduce) {
       * { animation: none !important; transition: none !important; }
@@ -193,61 +334,106 @@
     <symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
     <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6"/><path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.8l-3.8.9.9-3.8z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.7"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
     <symbol id="i-google" viewBox="0 0 24 24"><path d="M20 12.2c0-.6-.1-1.2-.2-1.7H12v3.3h4.5a4 4 0 0 1-1.7 2.6M12 20a8 8 0 1 1 5.3-14"/></symbol>
   </svg>
 
   <!-- ===================== Login ===================== -->
   <section class="login" id="loginView" hidden>
-    <div class="login-card">
-      <div class="brand"><span class="mark">М</span><strong>Марко</strong></div>
-      <h1>Монголоор ярьдаг хувийн туслах</h1>
-      <p class="lead">Цаг товлох, хуваарь шалгах, имэйл бичих ажлыг дуугаар хийнэ.</p>
-      <form id="loginForm">
-        <label class="field">Имэйл<input type="email" id="email" required autocomplete="email"></label>
-        <label class="field">Нууц үг<input type="password" id="password" required minlength="6" autocomplete="current-password"></label>
-        <div class="row">
-          <button class="btn grow" type="submit">Нэвтрэх</button>
-          <button class="btn ghost grow" type="button" id="signUp">Бүртгүүлэх</button>
+    <div class="auth">
+      <div class="auth-mark"><img class="cat" src="/static/img/marco-cat.png" width="68" height="68" alt="Марко"></div>
+
+      <form class="auth-step" id="stepEmail" novalidate>
+        <h1>Нэвтрэх эсвэл бүртгүүлэх</h1>
+        <div class="auth-step" id="oauthBox" hidden>
+          <button type="button" class="auth-btn" id="googleLogin"><span class="g-logo"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" width="18" height="18" onerror="if (!this.dataset.retry) { this.dataset.retry = 1; this.src = 'https://developers.google.com/static/identity/images/g-logo.png'; } else { this.parentNode.classList.add('failed'); }"><svg class="icon"><use href="#i-google"/></svg></span>Google-ээр үргэлжлүүлэх</button>
+          <div class="or">эсвэл</div>
         </div>
+        <input class="auth-input" id="email" type="email" placeholder="Имэйл хаяг" autocomplete="email" aria-label="Имэйл хаяг">
+        <button class="auth-btn dark" type="submit">Үргэлжлүүлэх</button>
       </form>
-      <p class="note" id="loginStatus" role="status" style="margin-top: 16px"></p>
+
+      <form class="auth-step" id="stepPassword" novalidate hidden>
+        <h1 id="pwTitle">Нууц үгээ оруулна уу</h1>
+        <div class="auth-input locked"><span id="emailShown"></span><button type="button" class="link" id="editEmail">Засах</button></div>
+        <input class="auth-input" id="password" type="password" placeholder="Нууц үг" autocomplete="current-password" aria-label="Нууц үг">
+        <p class="auth-forgot" id="forgotBox"><button type="button" class="link" id="forgotPw">Нууц үгээ мартсан уу?</button></p>
+        <button class="auth-btn dark" type="submit" id="pwSubmit">Нэвтрэх</button>
+        <p class="auth-switch"><span id="switchText">Бүртгэлгүй юу?</span> <button type="button" class="link" id="switchMode">Бүртгүүлэх</button></p>
+      </form>
+
+      <div class="auth-step" id="stepCheck" hidden>
+        <h1>Имэйлээ шалгана уу</h1>
+        <p class="auth-msg"><b id="checkEmail"></b> хаяг руу <span id="checkWhat">баталгаажуулах</span> холбоос илгээлээ.</p>
+        <button class="auth-btn" type="button" id="backToLogin">Нэвтрэх</button>
+      </div>
+
+      <form class="auth-step" id="stepNewPw" novalidate hidden>
+        <h1>Шинэ нууц үг</h1>
+        <input class="auth-input" id="newPw" type="password" placeholder="Шинэ нууц үг" autocomplete="new-password" aria-label="Шинэ нууц үг">
+        <input class="auth-input" id="newPw2" type="password" placeholder="Нууц үгээ давтана уу" autocomplete="new-password" aria-label="Нууц үгээ давтана уу">
+        <button class="auth-btn dark" type="submit" id="newPwSubmit">Хадгалах</button>
+      </form>
+
+      <p class="auth-error" id="loginStatus" role="status"></p>
     </div>
   </section>
 
   <!-- ===================== App ===================== -->
   <div class="app" id="appView" hidden>
     <aside class="sidebar" id="sidebar">
-      <div class="side-top">
-        <div class="brand"><span class="mark">М</span>Марко</div>
-        <button class="new-chat" id="newChat"><svg class="icon"><use href="#i-plus"/></svg>Шинэ яриа</button>
+      <div class="side-head">
+        <span class="brand"><img class="cat" src="/static/img/marco-cat.png" width="28" height="28" alt="">Марко</span>
+        <button class="icon-btn" id="searchToggle" title="Яриа хайх" aria-label="Яриа хайх" aria-expanded="false"><svg class="icon"><use href="#i-search"/></svg></button>
+        <button class="icon-btn" id="collapse" title="Цэс хураах" aria-label="Цэс хураах"><svg class="icon"><use href="#i-panel"/></svg></button>
       </div>
-      <nav class="history" id="history" aria-label="Ярианы түүх"></nav>
-      <div class="side-bottom">
-        <div class="google" id="googleBox"></div>
-        <div class="me">
+      <div class="search" id="searchBox" hidden>
+        <input id="searchInput" type="search" placeholder="Яриа хайх" aria-label="Яриа хайх" autocomplete="off">
+      </div>
+      <nav class="menu" aria-label="Үндсэн цэс">
+        <button class="item" data-view="chat" id="newChat"><svg class="icon"><use href="#i-edit"/></svg>Шинэ яриа</button>
+        <button class="item" data-view="connections"><svg class="icon"><use href="#i-link"/></svg>Холболтууд</button>
+        <button class="item" data-view="settings"><svg class="icon"><use href="#i-gear"/></svg>Тохиргоо</button>
+      </nav>
+      <nav class="history" id="history" aria-label="Сүүлийн яриа"></nav>
+      <div class="me">
+        <button id="profile" title="Тохиргоо">
           <span class="avatar" id="avatar"></span>
-          <span class="email" id="who"></span>
-          <button id="signOut" title="Гарах" aria-label="Гарах"><svg class="icon"><use href="#i-out"/></svg></button>
-        </div>
+          <span class="who"><span class="email" id="who"></span><span class="role" id="roleText">Хэрэглэгч</span></span>
+        </button>
       </div>
     </aside>
 
-    <main class="main is-empty" id="main">
+    <main class="main view is-empty" id="main">
       <div class="topbar">
-        <button id="openNav" aria-label="Цэс"><svg class="icon"><use href="#i-menu"/></svg></button>
-        <span class="brand">Марко</span>
+        <button class="openNav" aria-label="Цэс"><svg class="icon"><use href="#i-menu"/></svg></button>
+        <span class="brand"><img class="cat" src="/static/img/marco-cat.png" width="24" height="24" alt="">Марко</span>
+      </div>
+      <div class="reopen">
+        <button class="icon-btn" id="expand" title="Цэс нээх" aria-label="Цэс нээх"><svg class="icon"><use href="#i-panel"/></svg></button>
+        <button class="icon-btn" id="newChatMini" title="Шинэ яриа" aria-label="Шинэ яриа"><svg class="icon"><use href="#i-edit"/></svg></button>
       </div>
 
       <div class="scroll" id="scroll">
         <div class="column">
           <div class="hello" id="hello">
             <h1 id="greeting">Сайн байна уу</h1>
-            <p>Микрофон дээр дараад ярина уу, эсвэл доор бичнэ үү.</p>
             <div class="ideas" id="ideas">
               <button>Маргааш юу байгаа вэ?</button>
               <button>Баасан гарагт 3 цагт хурал товлооч</button>
               <button>Болдын имэйл хаяг юу вэ?</button>
             </div>
+            <p class="gnote" id="googleNote" hidden>Хуанли, имэйлтэй ажиллахын тулд <button class="link" data-go="connections">Google бүртгэлээ холбоно уу</button>.</p>
           </div>
           <div class="thread" id="thread"></div>
         </div>
@@ -269,6 +455,139 @@
         <div class="foot" id="status" role="status"></div>
       </div>
     </main>
+
+    <!-- ===================== Холболтууд ===================== -->
+    <section class="page view" id="connectionsView" hidden aria-labelledby="connTitle">
+      <div class="topbar">
+        <button class="openNav" aria-label="Цэс"><svg class="icon"><use href="#i-menu"/></svg></button>
+        <span class="brand"><img class="cat" src="/static/img/marco-cat.png" width="24" height="24" alt="">Марко</span>
+      </div>
+      <div class="page-inner wide">
+        <div class="page-head">
+          <h1 id="connTitle">Холболтууд</h1>
+          <label class="find">
+            <svg class="icon"><use href="#i-search"/></svg>
+            <input id="connSearch" type="search" placeholder="Холболт хайх" aria-label="Холболт хайх" autocomplete="off">
+          </label>
+        </div>
+        <p class="page-status" id="connStatus" role="status"></p>
+
+        <section class="shelf" aria-labelledby="shelfGoogle">
+          <div class="shelf-head">
+            <h2 id="shelfGoogle">Google</h2>
+            <button class="pill-btn dark" id="googleAction" hidden></button>
+          </div>
+          <div class="grid">
+            <div class="tile-row" data-find="gmail имэйл мэйл илгээх ноорог">
+              <span class="logo" style="--c: #C5362B"><svg class="icon"><use href="#i-mail"/></svg></span>
+              <div class="txt"><div class="name">Gmail</div><div class="desc">Имэйл бичих, таны зөвшөөрлөөр илгээх</div></div>
+              <span class="act" data-google></span>
+            </div>
+            <div class="tile-row" data-find="google calendar хуанли уулзалт хуваарь">
+              <span class="logo" style="--c: #2F6FD6"><svg class="icon"><use href="#i-calendar"/></svg></span>
+              <div class="txt"><div class="name">Google Calendar</div><div class="desc">Уулзалт товлох, хуваарь харах</div></div>
+              <span class="act" data-google></span>
+            </div>
+            <div class="tile-row" data-find="google contacts харилцагч хаяг">
+              <span class="logo" style="--c: #1F8A70"><svg class="icon"><use href="#i-user"/></svg></span>
+              <div class="txt"><div class="name">Google Contacts</div><div class="desc">Харилцагчийн имэйл хаяг хайх</div></div>
+              <span class="act" data-google></span>
+            </div>
+          </div>
+        </section>
+
+        <p class="no-match" id="connNoMatch" hidden>Тохирох холболт олдсонгүй.</p>
+      </div>
+    </section>
+
+    <!-- ===================== Тохиргоо ===================== -->
+    <section class="page view" id="settingsView" hidden aria-labelledby="setTitle">
+      <div class="topbar">
+        <button class="openNav" aria-label="Цэс"><svg class="icon"><use href="#i-menu"/></svg></button>
+        <span class="brand"><img class="cat" src="/static/img/marco-cat.png" width="24" height="24" alt="">Марко</span>
+      </div>
+      <div class="page-inner">
+        <h1 id="setTitle">Тохиргоо</h1>
+        <p class="page-status" id="setStatus" role="status"></p>
+
+        <div class="group">
+          <h2>Ерөнхий</h2>
+          <div class="card">
+            <div class="line">
+              <div class="txt"><div class="name">Харагдах байдал</div></div>
+              <div class="seg" role="group" aria-label="Харагдах байдал" id="themeSeg">
+                <button data-value="system">Систем</button><button data-value="light">Цайвар</button><button data-value="dark">Харанхуй</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <h2>Дуу</h2>
+          <div class="card">
+            <div class="line">
+              <div class="txt"><div class="name">Дуу үүсгэгч</div></div>
+              <div class="seg" role="group" aria-label="Дуу үүсгэгч" id="ttsSeg">
+                <button data-value="microsoft">Microsoft</button><button data-value="chimege">Чимэгэ</button>
+              </div>
+            </div>
+            <div class="line">
+              <div class="txt"><div class="name">Маркогийн хоолой</div></div>
+              <div class="seg" role="group" aria-label="Маркогийн хоолой" id="voiceSeg">
+                <button data-value="male">Эрэгтэй</button><button data-value="female">Эмэгтэй</button>
+              </div>
+            </div>
+            <div class="line">
+              <div class="txt"><div class="name" id="autoplayLabel">Хариуг автоматаар уншуулах</div></div>
+              <button class="switch" role="switch" id="autoplaySwitch" aria-labelledby="autoplayLabel"></button>
+            </div>
+            <div class="line">
+              <div class="txt"><div class="name" id="spaceLabel">Space товчоор ярих</div></div>
+              <button class="switch" role="switch" id="spaceSwitch" aria-labelledby="spaceLabel"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <h2>Ярианы түүх</h2>
+          <div class="card">
+            <div class="line">
+              <div class="txt"><div class="name">Бүх яриаг устгах</div></div>
+              <button class="small-btn danger" id="deleteAll">Бүгдийг устгах</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="group">
+          <h2>Бүртгэл</h2>
+          <div class="card">
+            <div class="line"><div class="txt"><div class="name">Имэйл</div></div><span class="value" id="setEmail"></span></div>
+            <div class="line"><div class="txt"><div class="name">Эрх</div></div><span class="value" id="setRole"></span></div>
+            <div class="line">
+              <div class="txt"><div class="name">Нууц үг</div></div>
+              <span class="value" id="pwMsg" role="status"></span>
+              <button class="small-btn" id="pwToggle">Солих</button>
+            </div>
+            <form class="line pw-form" id="pwForm" novalidate hidden>
+              <input class="text-input" id="setPw" type="password" placeholder="Шинэ нууц үг" autocomplete="new-password" aria-label="Шинэ нууц үг">
+              <input class="text-input" id="setPw2" type="password" placeholder="Давтах" autocomplete="new-password" aria-label="Нууц үгээ давтах">
+              <div class="buttons">
+                <button class="small-btn primary" type="submit" id="setPwSave">Хадгалах</button>
+                <button class="small-btn" type="button" id="setPwCancel">Болих</button>
+              </div>
+            </form>
+            <div class="line" id="adminLine" hidden>
+              <div class="txt"><div class="name">Админ самбар</div></div>
+              <a class="small-btn" href="/admin">Нээх</a>
+            </div>
+            <div class="line">
+              <div class="txt"><div class="name">Гарах</div></div>
+              <button class="small-btn" id="signOut">Гарах</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -277,8 +596,8 @@
     const $ = (id) => document.getElementById(id);
     const MAX_SECONDS = 15;
     const TOOL_NAMES = {
-      create_calendar_event: "Календарьт нэмсэн",
-      list_calendar_events: "Календарь шалгасан",
+      create_calendar_event: "Хуанлид нэмсэн",
+      list_calendar_events: "Хуанли шалгасан",
       search_contacts: "Харилцагч хайсан",
       draft_email: "Ноорог хадгалсан",
       send_email: "Имэйл бэлдсэн",
@@ -286,38 +605,105 @@
 
     let sb = null;
     let session = null;
+    let appConfig = {};
+    let view = "chat";
+    let role = "user";
+    let googleConnected = null;
     let conversationId = null;
     let busy = false;
     let player = null;
 
+    // Тохиргоо: kept in this browser
+    const prefs = Object.assign({ theme: "system", voice: "mn-MN-BataaNeural", autoplay: true, spaceKey: true }, readPrefs());
+    function readPrefs() {
+      try { return JSON.parse(localStorage.getItem("marco.prefs") || "{}"); } catch (error) { return {}; }
+    }
+    function savePrefs() {
+      try { localStorage.setItem("marco.prefs", JSON.stringify(prefs)); } catch (error) {}
+    }
+
+    // A password-reset, email or Google sign-in link brings the user back here with info in the URL
+    const hashInfo = new URLSearchParams(location.hash.slice(1));
+    const queryInfo = new URLSearchParams(location.search);
+    const fromUrl = (key) => hashInfo.get(key) || queryInfo.get(key) || "";
+    let recovering = hashInfo.get("type") === "recovery";
+    // Supabase also sends error=access_denied for expired email links, so check the code first
+    const errorCode = fromUrl("error_code");
+    let linkError = errorCode === "otp_expired" ? "otp_expired"
+      : fromUrl("error") === "access_denied" ? "access_denied"
+      : errorCode || fromUrl("error") ? "error" : "";
+    const LINK_ERRORS = {
+      otp_expired: "Холбоосын хугацаа дууссан байна. Дахин илгээнэ үү.",
+      access_denied: "Google-ээр нэвтрэхийг цуцаллаа.",
+    };
+
     async function start() {
       const config = await (await fetch("/api/config")).json();
+      appConfig = config;
       if (!config.supabase_anon_key) {
         document.body.innerHTML = '<p style="padding:40px">backend/.env файлд SUPABASE_ANON_KEY нэмнэ үү.</p>';
         return;
       }
       sb = supabase.createClient(config.supabase_url, config.supabase_anon_key);
+      $("oauthBox").hidden = !config.google_login;
       session = (await sb.auth.getSession()).data.session;
       sb.auth.onAuthStateChange((event, newSession) => {
+        if (event === "PASSWORD_RECOVERY") {
+          recovering = true;
+          session = newSession;
+          render();
+          return;
+        }
         const changedUser = (newSession && newSession.user.id) !== (session && session.user.id);
         session = newSession;
         if (changedUser) render();
       });
       render();
+      if (linkError) {
+        history.replaceState(null, "", location.pathname);
+        if (!session) {
+          showStep("email");
+          setLogin(LINK_ERRORS[linkError] || "Холбоос ажилласангүй. Дахин оролдоно уу.");
+        }
+        linkError = "";
+      }
     }
 
     function render() {
-      $("loginView").hidden = !!session;
-      $("appView").hidden = !session;
-      if (!session) return;
+      const inApp = !!session && !recovering;
+      $("loginView").hidden = inApp;
+      $("appView").hidden = !inApp;
+      if (session && recovering) {
+        showStep("newpw");
+        return;
+      }
+      if (!session) {
+        showStep("email");
+        return;
+      }
       const email = session.user.email || "";
       $("who").textContent = email;
-      $("avatar").textContent = email.slice(0, 1).toUpperCase();
+      $("setEmail").textContent = email;
+      $("avatar").textContent = email.replace(/[^a-zA-Zа-яА-ЯөүӨҮёЁ]/g, "").slice(0, 2).toUpperCase() || "?";
       setGreeting();
       newChat();
       loadHistory();
       checkGoogle();
+      checkRole();
+      updateHint();
       showGoogleResult();
+    }
+
+    async function checkRole() {
+      try {
+        role = (await api("/api/me")).role;
+      } catch (error) {
+        role = "user";
+      }
+      const name = role === "admin" ? "Админ" : "Хэрэглэгч";
+      $("roleText").textContent = name;
+      $("setRole").textContent = name;
+      $("adminLine").hidden = role !== "admin";
     }
 
     function setGreeting() {
@@ -352,56 +738,202 @@
     }
 
     // =============================================================== Login
-    function setLogin(text, isError = false) {
+    let authEmail = "";
+    let authMode = "login"; // or "signup"
+
+    function setLogin(text, isError = true) {
       $("loginStatus").textContent = text;
-      $("loginStatus").classList.toggle("error", isError);
+      $("loginStatus").classList.toggle("info", !isError);
     }
 
-    $("loginForm").onsubmit = async (event) => {
+    function showStep(step) {
+      $("stepEmail").hidden = step !== "email";
+      $("stepPassword").hidden = step !== "password";
+      $("stepCheck").hidden = step !== "check";
+      $("stepNewPw").hidden = step !== "newpw";
+      setLogin("");
+      if (step === "email") $("email").focus();
+      if (step === "password") $("password").focus();
+      if (step === "newpw") $("newPw").focus();
+    }
+
+    function setMode(mode) {
+      authMode = mode;
+      const login = mode === "login";
+      $("pwTitle").textContent = login ? "Нууц үгээ оруулна уу" : "Бүртгэл үүсгэх";
+      $("pwSubmit").textContent = login ? "Нэвтрэх" : "Бүртгүүлэх";
+      $("password").autocomplete = login ? "current-password" : "new-password";
+      $("password").placeholder = login ? "Нууц үг" : "Нууц үг, 6-аас дээш тэмдэгт";
+      $("switchText").textContent = login ? "Бүртгэлгүй юу?" : "Бүртгэлтэй юу?";
+      $("switchMode").textContent = login ? "Бүртгүүлэх" : "Нэвтрэх";
+      $("forgotBox").hidden = !login;
+    }
+
+    $("stepEmail").onsubmit = (event) => {
       event.preventDefault();
-      setLogin("Нэвтэрч байна...");
-      const { error } = await sb.auth.signInWithPassword({ email: $("email").value, password: $("password").value });
-      setLogin(error ? loginError(error.message) : "", !!error);
+      const email = $("email").value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setLogin("Зөв имэйл хаяг оруулна уу.");
+      authEmail = email;
+      $("emailShown").textContent = email;
+      $("password").value = "";
+      setMode("login");
+      showStep("password");
     };
 
-    $("signUp").onclick = async () => {
-      if (!$("loginForm").reportValidity()) return;
-      setLogin("Бүртгэж байна...");
-      const { data, error } = await sb.auth.signUp({ email: $("email").value, password: $("password").value });
-      if (error) return setLogin(loginError(error.message), true);
-      if (!data.session) setLogin("Бүртгэгдлээ. Имэйл дээр ирсэн линкээр баталгаажуулаад нэвтэрнэ үү.");
+    $("editEmail").onclick = () => showStep("email");
+    $("switchMode").onclick = () => {
+      setMode(authMode === "login" ? "signup" : "login");
+      setLogin("");
+      $("password").focus();
+    };
+    $("backToLogin").onclick = () => {
+      setMode("login");
+      showStep("password");
+    };
+
+    $("stepPassword").onsubmit = async (event) => {
+      event.preventDefault();
+      const password = $("password").value;
+      if (password.length < 6) return setLogin("Нууц үг дор хаяж 6 тэмдэгттэй байна.");
+      const button = $("pwSubmit");
+      button.disabled = true;
+      setLogin("");
+      try {
+        if (authMode === "login") {
+          const { error } = await sb.auth.signInWithPassword({ email: authEmail, password });
+          if (error) setLogin(loginError(error.message));
+        } else {
+          const { data, error } = await sb.auth.signUp({ email: authEmail, password });
+          if (error) {
+            setLogin(loginError(error.message));
+          } else if (data.user && data.user.identities && data.user.identities.length === 0) {
+            setMode("login");
+            setLogin("Энэ имэйлээр бүртгэл байна. Нууц үгээ оруулж нэвтэрнэ үү.");
+          } else if (!data.session) {
+            $("checkEmail").textContent = authEmail;
+            $("checkWhat").textContent = "баталгаажуулах";
+            showStep("check");
+          }
+        }
+      } catch (error) {
+        setLogin("Сервертэй холбогдож чадсангүй. Дахин оролдоно уу.");
+      }
+      button.disabled = false;
+    };
+
+    // ---- Forgot password: email a link, then set a new one when the user comes back
+    $("forgotPw").onclick = async () => {
+      const button = $("forgotPw");
+      button.disabled = true;
+      const { error } = await sb.auth.resetPasswordForEmail(authEmail, { redirectTo: location.origin + "/" });
+      button.disabled = false;
+      if (error) return setLogin(loginError(error.message));
+      $("checkEmail").textContent = authEmail;
+      $("checkWhat").textContent = "нууц үг сэргээх";
+      showStep("check");
+    };
+
+    $("stepNewPw").onsubmit = async (event) => {
+      event.preventDefault();
+      const password = $("newPw").value;
+      if (password.length < 6) return setLogin("Нууц үг дор хаяж 6 тэмдэгттэй байна.");
+      if (password !== $("newPw2").value) return setLogin("Хоёр нууц үг таарахгүй байна.");
+      $("newPwSubmit").disabled = true;
+      const { error } = await sb.auth.updateUser({ password });
+      $("newPwSubmit").disabled = false;
+      if (error) return setLogin(loginError(error.message));
+      recovering = false;
+      $("newPw").value = $("newPw2").value = "";
+      history.replaceState(null, "", location.pathname);
+      render();
+      setStatus("Нууц үг шинэчлэгдлээ.");
+    };
+
+    $("googleLogin").onclick = async () => {
+      // If Google is not switched on in Supabase, the redirect ends on a bare JSON error page, so check first
+      try {
+        const res = await fetch(appConfig.supabase_url + "/auth/v1/settings", { headers: { apikey: appConfig.supabase_anon_key } });
+        const settings = await res.json();
+        if (settings.external && !settings.external.google) {
+          console.warn("Supabase → Authentication → Sign In / Providers → Google-ийг асаана уу.");
+          return setLogin("Google-ээр нэвтрэх одоогоор идэвхжээгүй байна. Имэйлээр нэвтэрнэ үү.");
+        }
+      } catch (err) {
+        // could not ask: try the redirect anyway
+      }
+      const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/" } });
+      if (error) setLogin(loginError(error.message));
     };
 
     function loginError(message) {
       if (/invalid login/i.test(message)) return "Имэйл эсвэл нууц үг буруу байна.";
-      if (/not confirmed/i.test(message)) return "Имэйлээ баталгаажуулаагүй байна. Ирсэн линкийг дарна уу.";
+      if (/not confirmed/i.test(message)) return "Имэйлээ баталгаажуулаагүй байна. Ирсэн холбоосыг дарна уу.";
       if (/already registered/i.test(message)) return "Энэ имэйлээр бүртгэл байна. Нэвтэрнэ үү.";
+      if (/at least 6/i.test(message)) return "Нууц үг дор хаяж 6 тэмдэгттэй байна.";
+      if (/rate limit|too many/i.test(message)) return "Хэт олон оролдлого хийлээ. Түр хүлээгээд дахин оролдоно уу.";
+      if (/provider is not enabled/i.test(message)) return "Google-ээр нэвтрэх тохируулагдаагүй байна.";
+      if (/different from the old/i.test(message)) return "Шинэ нууц үг хуучнаасаа өөр байх ёстой.";
+      if (/reauthenticat/i.test(message)) return "Нууц үг солихын тулд дахин нэвтэрнэ үү.";
+      if (/security purposes|after \d+ seconds/i.test(message)) return "Хэт ойрхон хүсэлт илгээлээ. Түр хүлээгээд дахин оролдоно уу.";
       return message;
     }
 
     $("signOut").onclick = () => sb.auth.signOut();
 
-    // =============================================================== Google
+
+    // =============================================================== Холболтууд
     async function checkGoogle() {
-      const box = $("googleBox");
       try {
-        const { connected } = await api("/api/google/status");
-        if (connected) {
-          box.innerHTML = '<span class="dot"></span><span>Google холбогдсон</span>';
-        } else {
-          box.innerHTML = '<button id="googleConnect">Google бүртгэл холбох</button>';
-          $("googleConnect").onclick = connectGoogle;
-        }
+        googleConnected = (await api("/api/google/status")).connected;
       } catch (error) {
-        box.innerHTML = '<span class="note">Google: ' + "шалгаж чадсангүй" + "</span>";
+        googleConnected = null;
       }
+      $("googleNote").hidden = googleConnected !== false;
+      const action = $("googleAction");
+      action.hidden = googleConnected === null;
+      if (googleConnected) {
+        action.className = "pill-btn";
+        action.textContent = "Салгах";
+        action.onclick = disconnectGoogle;
+      } else {
+        action.className = "pill-btn dark";
+        action.textContent = "Холбох";
+        action.onclick = connectGoogle;
+      }
+      document.querySelectorAll("[data-google]").forEach((cell) => {
+        if (googleConnected) {
+          cell.className = "act ok";
+          cell.title = "Холбогдсон";
+          cell.innerHTML = icon("check");
+        } else if (googleConnected === false) {
+          cell.className = "act";
+          cell.title = "";
+          cell.innerHTML = '<button aria-label="Google бүртгэл холбох" title="Холбох">' + icon("plus") + "</button>";
+          cell.firstChild.onclick = connectGoogle;
+        } else {
+          cell.className = "act bad";
+          cell.title = "Шалгаж чадсангүй";
+          cell.innerHTML = icon("alert");
+        }
+      });
+    }
+
+    async function disconnectGoogle() {
+      if (!confirm("Google холболтыг салгах уу? Дараа нь хуанли, имэйл, харилцагчтай ажиллахгүй.")) return;
+      try {
+        await api("/api/google", { method: "DELETE" });
+        pageStatus("connStatus", "Google холболтыг салгалаа.");
+      } catch (error) {
+        pageStatus("connStatus", error.message, true);
+      }
+      checkGoogle();
     }
 
     async function connectGoogle() {
       try {
         location.href = (await api("/api/google/connect")).url;
       } catch (error) {
-        setStatus(error.message, true);
+        pageStatus("connStatus", error.message, true);
       }
     }
 
@@ -409,13 +941,216 @@
       const result = new URLSearchParams(location.search).get("google");
       if (!result) return;
       const text = {
-        connected: "Google холбогдлоо. Одоо календарь, имэйлтэй ажиллаж болно.",
+        connected: "Google холбогдлоо. Одоо хуанли, имэйлтэй ажиллаж болно.",
         cancelled: "Google холболтыг цуцаллаа.",
         error: "Google холбогдсонгүй. Дахин оролдоно уу.",
       }[result];
-      setStatus(text || "", result !== "connected");
       history.replaceState(null, "", "/");
+      showView("connections");
+      pageStatus("connStatus", text || "", result !== "connected");
     }
+
+    $("connSearch").addEventListener("input", () => {
+      const q = $("connSearch").value.trim().toLowerCase();
+      let total = 0;
+      document.querySelectorAll("#connectionsView .shelf").forEach((shelf) => {
+        let shown = 0;
+        shelf.querySelectorAll(".tile-row").forEach((row) => {
+          const match = !q || (row.dataset.find + " " + row.textContent).toLowerCase().includes(q);
+          row.hidden = !match;
+          if (match) shown++;
+        });
+        shelf.hidden = shown === 0;
+        total += shown;
+      });
+      $("connNoMatch").hidden = total > 0;
+    });
+
+    function pageStatus(id, text, isError = false) {
+      $(id).textContent = text;
+      $(id).classList.toggle("error", isError);
+    }
+
+    // =============================================================== Views
+    function showView(name) {
+      view = name;
+      $("main").hidden = name !== "chat";
+      $("connectionsView").hidden = name !== "connections";
+      $("settingsView").hidden = name !== "settings";
+      pageStatus("connStatus", "");
+      pageStatus("setStatus", "");
+      updateNav();
+      closeNav();
+      if (name === "connections") checkGoogle();
+      if (name === "settings") renderSettings();
+    }
+
+    function updateNav() {
+      document.querySelectorAll(".menu .item").forEach((item) => {
+        const v = item.dataset.view;
+        item.classList.toggle("active", v === view && (v !== "chat" || conversationId === null));
+      });
+      document.querySelectorAll(".conv").forEach((row) => row.classList.toggle("active", view === "chat" && Number(row.dataset.id) === conversationId));
+    }
+
+    document.querySelectorAll(".menu .item[data-view]").forEach((item) => {
+      if (item.dataset.view !== "chat") item.onclick = () => showView(item.dataset.view);
+    });
+    document.addEventListener("click", (event) => {
+      const go = event.target.closest("[data-go]");
+      if (go) showView(go.dataset.go);
+    });
+    $("profile").onclick = () => showView("settings");
+
+    // collapse (desktop) and search
+    $("collapse").onclick = () => $("appView").classList.add("collapsed");
+    $("expand").onclick = () => $("appView").classList.remove("collapsed");
+    $("newChatMini").onclick = () => newChat();
+    $("searchToggle").onclick = () => {
+      const open = $("searchBox").hidden;
+      $("searchBox").hidden = !open;
+      $("searchToggle").setAttribute("aria-expanded", String(open));
+      if (open) $("searchInput").focus();
+      else { $("searchInput").value = ""; filterHistory(); }
+    };
+    $("searchInput").addEventListener("input", filterHistory);
+    $("searchInput").addEventListener("keydown", (event) => {
+      if (event.key === "Escape") $("searchToggle").click();
+    });
+    function filterHistory() {
+      const q = $("searchInput").value.trim().toLowerCase();
+      let shown = 0;
+      document.querySelectorAll(".conv").forEach((row) => {
+        const match = !q || row.dataset.title.toLowerCase().includes(q);
+        row.hidden = !match;
+        if (match) shown++;
+      });
+      const none = $("noMatch");
+      if (none) none.hidden = shown > 0 || !q;
+    }
+
+    // =============================================================== Тохиргоо
+    // Same ids as VOICES in backend/app/voice.py
+    const VOICE_IDS = {
+      microsoft: { male: "mn-MN-BataaNeural", female: "mn-MN-YesuiNeural" },
+      chimege: { male: "chimege:MALE1v2", female: "chimege:FEMALE3v2" },
+    };
+
+    function voiceParts(id) {
+      for (const [provider, voices] of Object.entries(VOICE_IDS)) {
+        for (const [gender, voiceId] of Object.entries(voices)) {
+          if (voiceId === id) return { provider, gender };
+        }
+      }
+      return { provider: "microsoft", gender: "male" };
+    }
+
+    function renderSettings() {
+      const voice = voiceParts(prefs.voice);
+      markSeg("themeSeg", prefs.theme);
+      markSeg("ttsSeg", voice.provider);
+      markSeg("voiceSeg", voice.gender);
+      $("autoplaySwitch").setAttribute("aria-checked", String(prefs.autoplay));
+      $("spaceSwitch").setAttribute("aria-checked", String(prefs.spaceKey));
+    }
+
+    function markSeg(id, value) {
+      $(id).querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === value)));
+    }
+
+    $("themeSeg").onclick = (event) => {
+      const b = event.target.closest("button");
+      if (!b) return;
+      prefs.theme = b.dataset.value;
+      savePrefs();
+      if (prefs.theme === "system") delete document.documentElement.dataset.theme;
+      else document.documentElement.dataset.theme = prefs.theme;
+      renderSettings();
+    };
+
+    async function pickVoice(change) {
+      const voice = { ...voiceParts(prefs.voice), ...change };
+      prefs.voice = VOICE_IDS[voice.provider][voice.gender];
+      savePrefs();
+      renderSettings();
+      pageStatus("setStatus", "");
+      try {
+        const response = await fetch("/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+          body: JSON.stringify({ text: "Сайн байна уу, би Марко байна.", voice: prefs.voice }),
+        });
+        if (!response.ok) {
+          const detail = (await response.json().catch(() => ({}))).detail || "";
+          if (/invalid api token/i.test(detail)) {
+            throw new Error("Чимэгэ-ийн токен дуу үүсгэх эрхгүй байна. Хариуг Microsoft-ын хоолойгоор уншина.");
+          }
+          throw new Error(detail || "Жишээ дууг тоглуулж чадсангүй.");
+        }
+        if (player) player.pause();
+        player = new Audio(URL.createObjectURL(await response.blob()));
+        player.play().catch(() => {});
+      } catch (error) {
+        pageStatus("setStatus", error.message || "Жишээ дууг тоглуулж чадсангүй.", true);
+      }
+    }
+
+    $("ttsSeg").onclick = (event) => {
+      const b = event.target.closest("button");
+      if (b) pickVoice({ provider: b.dataset.value });
+    };
+
+    $("voiceSeg").onclick = (event) => {
+      const b = event.target.closest("button");
+      if (b) pickVoice({ gender: b.dataset.value });
+    };
+
+    $("autoplaySwitch").onclick = () => { prefs.autoplay = !prefs.autoplay; savePrefs(); renderSettings(); };
+    $("spaceSwitch").onclick = () => { prefs.spaceKey = !prefs.spaceKey; savePrefs(); renderSettings(); updateHint(); };
+
+    function updateHint() {
+      $("hint").textContent = prefs.spaceKey ? "Space — ярих, Enter — илгээх" : "Enter — илгээх";
+    }
+
+    function pwMsg(text, isError = false) {
+      $("pwMsg").textContent = text;
+      $("pwMsg").classList.toggle("error", isError);
+    }
+    $("pwToggle").onclick = () => {
+      pwMsg("");
+      $("pwForm").hidden = !$("pwForm").hidden;
+      if (!$("pwForm").hidden) $("setPw").focus();
+    };
+    $("setPwCancel").onclick = () => {
+      $("pwForm").hidden = true;
+      $("setPw").value = $("setPw2").value = "";
+    };
+    $("pwForm").onsubmit = async (event) => {
+      event.preventDefault();
+      const password = $("setPw").value;
+      if (password.length < 6) return pwMsg("Дор хаяж 6 тэмдэгт", true);
+      if (password !== $("setPw2").value) return pwMsg("Хоёр нууц үг таарахгүй байна", true);
+      $("setPwSave").disabled = true;
+      const { error } = await sb.auth.updateUser({ password });
+      $("setPwSave").disabled = false;
+      if (error) return pwMsg(loginError(error.message), true);
+      $("setPwCancel").click();
+      pwMsg("Солигдлоо");
+    };
+
+    $("deleteAll").onclick = async () => {
+      if (!confirm("Бүх яриаг устгах уу? Буцаах боломжгүй.")) return;
+      try {
+        const { deleted } = await api("/api/conversations", { method: "DELETE" });
+        conversationId = null;
+        $("thread").innerHTML = "";
+        setEmpty(true);
+        await loadHistory();
+        pageStatus("setStatus", deleted + " яриа устгагдлаа.");
+      } catch (error) {
+        pageStatus("setStatus", error.message, true);
+      }
+    };
 
     // =============================================================== History (sidebar)
     async function loadHistory() {
@@ -423,30 +1158,20 @@
       try {
         items = await api("/api/conversations");
       } catch (error) {
-        $("history").innerHTML = '<p class="empty-list">Түүхийг ачаалж чадсангүй.</p>';
+        $("history").innerHTML = '<h2>Сүүлийн яриа</h2><p class="empty-list">Түүхийг ачаалж чадсангүй.</p>';
         return;
       }
       const nav = $("history");
-      nav.innerHTML = "";
+      nav.innerHTML = "<h2>Сүүлийн яриа</h2>";
       if (!items.length) {
-        nav.innerHTML = '<p class="empty-list">Ярианууд энд хадгалагдана.</p>';
+        nav.innerHTML += '<p class="empty-list">Ярианууд энд хадгалагдана.</p>';
         return;
       }
-      const today = new Date().toDateString();
-      const yesterday = new Date(Date.now() - 86400000).toDateString();
-      let group = "";
       for (const item of items) {
-        const day = new Date(item.updated_at).toDateString();
-        const label = day === today ? "Өнөөдөр" : day === yesterday ? "Өчигдөр" : "Өмнөх";
-        if (label !== group) {
-          group = label;
-          const h = document.createElement("h2");
-          h.textContent = label;
-          nav.append(h);
-        }
         const row = document.createElement("div");
-        row.className = "conv" + (item.id === conversationId ? " active" : "");
+        row.className = "conv";
         row.dataset.id = item.id;
+        row.dataset.title = item.title;
         const open = document.createElement("button");
         open.className = "open";
         open.textContent = item.title;
@@ -455,22 +1180,31 @@
         const del = document.createElement("button");
         del.className = "del";
         del.innerHTML = icon("trash");
+        del.title = "Устгах";
         del.setAttribute("aria-label", "Устгах: " + item.title);
         del.onclick = () => deleteConversation(item.id, item.title);
         row.append(open, del);
         nav.append(row);
       }
+      const none = document.createElement("p");
+      none.className = "empty-list";
+      none.id = "noMatch";
+      none.textContent = "Тохирох яриа олдсонгүй.";
+      none.hidden = true;
+      nav.append(none);
+      updateNav();
+      filterHistory();
     }
 
     function markActive() {
-      document.querySelectorAll(".conv").forEach((row) => row.classList.toggle("active", Number(row.dataset.id) === conversationId));
+      updateNav();
     }
 
     async function openConversation(id) {
-      closeNav();
       try {
         const data = await api("/api/conversations/" + id);
         conversationId = id;
+        showView("chat");
         $("thread").innerHTML = "";
         setEmpty(false);
         for (const m of data.messages) {
@@ -500,8 +1234,7 @@
       conversationId = null;
       $("thread").innerHTML = "";
       setEmpty(true);
-      markActive();
-      closeNav();
+      showView("chat");
       $("textInput").focus();
     }
     $("newChat").onclick = newChat;
@@ -512,10 +1245,10 @@
     }
 
     // mobile navigation
-    $("openNav").onclick = () => $("appView").classList.add("nav-open");
+    document.querySelectorAll(".openNav").forEach((b) => (b.onclick = () => $("appView").classList.add("nav-open")));
     function closeNav() { $("appView").classList.remove("nav-open"); }
     $("appView").addEventListener("click", (event) => {
-      if ($("appView").classList.contains("nav-open") && !$("sidebar").contains(event.target) && !$("openNav").contains(event.target)) closeNav();
+      if ($("appView").classList.contains("nav-open") && !$("sidebar").contains(event.target) && !event.target.closest(".openNav")) closeNav();
     });
 
     // =============================================================== Thread
@@ -538,7 +1271,7 @@
       setEmpty(false);
       const row = document.createElement("div");
       row.className = "bot";
-      row.innerHTML = '<span class="mark" aria-hidden="true">М</span><div class="bot-body"><div class="thinking" aria-label="Марко бодож байна"><i></i><i></i><i></i></div></div>';
+      row.innerHTML = '<img class="cat" src="/static/img/marco-cat.png" width="30" height="30" alt=""><div class="bot-body"><div class="thinking" aria-label="Марко бодож байна"><i></i><i></i><i></i></div></div>';
       $("thread").append(row);
       scrollDown();
       const body = row.querySelector(".bot-body");
@@ -628,20 +1361,25 @@
       row.querySelectorAll("button").forEach((b) => (b.disabled = true));
       const bot = addBot();
       try {
-        const data = await api("/api/confirm", { method: "POST", json: { action_id: actionId, approve, conversation_id: conversationId } });
+        const data = await api("/api/confirm", { method: "POST", json: { action_id: actionId, approve, conversation_id: conversationId, voice: prefs.voice } });
         row.outerHTML = '<div class="done">' + (approve ? "Илгээхийг зөвшөөрсөн" : "Цуцалсан") + "</div>";
         bot.setText(data.reply_text, data.audio_base64);
-        play(data.audio_base64);
+        autoPlay(data.audio_base64);
       } catch (error) {
         row.querySelectorAll("button").forEach((b) => (b.disabled = false));
         bot.setText(error.message, null, true);
       }
     }
 
+    function autoPlay(audioBase64) {
+      if (prefs.autoplay) play(audioBase64);
+    }
+
     function play(audioBase64) {
       if (!audioBase64) return;
       if (player) player.pause();
-      player = new Audio("data:audio/mpeg;base64," + audioBase64);
+      const type = audioBase64.startsWith("UklGR") ? "audio/wav" : "audio/mpeg"; // "RIFF" = WAV from Chimege
+      player = new Audio("data:" + type + ";base64," + audioBase64);
       player.play().catch(() => {});
     }
 
@@ -658,7 +1396,7 @@
       bot.setText(data.reply_text, data.audio_base64);
       bot.addTools(data.steps);
       if (data.pending_action) bot.addConfirm(data.pending_action);
-      play(data.audio_base64);
+      autoPlay(data.audio_base64);
       if (isNew) loadHistory().then(markActive);
     }
 
@@ -706,7 +1444,7 @@
       addUser(text);
       const bot = addBot();
       try {
-        showAnswer(bot, await api("/api/chat", { method: "POST", json: { text, conversation_id: conversationId } }), text);
+        showAnswer(bot, await api("/api/chat", { method: "POST", json: { text, conversation_id: conversationId, voice: prefs.voice } }), text);
       } catch (error) {
         bot.setText(error.message, null, true);
       }
@@ -818,6 +1556,7 @@
       const form = new FormData();
       form.append("audio", blob, blob.type.includes("mp4") ? "voice.mp4" : "voice.webm");
       if (conversationId) form.append("conversation_id", conversationId);
+      form.append("voice", prefs.voice);
       try {
         showAnswer(bot, await api("/api/voice", { method: "POST", body: form }));
       } catch (error) {
@@ -829,7 +1568,7 @@
     $("mic").onclick = toggleRecording;
     document.addEventListener("keydown", (event) => {
       const typing = ["INPUT", "TEXTAREA"].includes(event.target.tagName) && !(event.target === input && input.value === "");
-      if (event.code === "Space" && !event.repeat && !typing && session && !$("appView").hidden) {
+      if (event.code === "Space" && prefs.spaceKey && view === "chat" && !event.repeat && !typing && session && !$("appView").hidden) {
         event.preventDefault();
         toggleRecording();
       }

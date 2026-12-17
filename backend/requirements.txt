@@ -11,3 +11,7 @@ httpx
 ollama
 google-api-python-client
 google-auth-oauthlib
+ddgs
+
+onnxruntime   # «Hey Marco» detector (app/wakeword.py)
+sounddevice   # only for wakeword/record.py and test.py (microphone)

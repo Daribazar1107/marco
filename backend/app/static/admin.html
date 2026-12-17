@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Марко · Админ</title>
+  <script>
+    try {
+      const theme = JSON.parse(localStorage.getItem("marco.prefs") || "{}").theme;
+      if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+    } catch (error) {}
+  </script>
+  <link rel="icon" type="image/png" href="/static/img/favicon-64.png">
+  <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Literata:opsz,wght@7..72,400;7..72,500&display=swap&subset=cyrillic,cyrillic-ext" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F2F3F0;
+      --panel: #E8EAE5;
+      --surface: #FFFFFF;
+      --ink: #1D2433;
+      --muted: #687082;
+      --line: #D9DCD5;
+      --grid: #E6E8E3;
+      --accent: #2B4A9E;
+      --accent-ink: #FFFFFF;
+      --accent-soft: #E1E7F4;
+      --rec: #C2412D;
+      --ok: #2F7A4F;
+      /* the four steps of one answer: categorical slots 1-4, validated for this surface */
+      --s-stt: #2a78d6;  --s-stt-ink: #FFFFFF;
+      --s-llm: #eb6834;  --s-llm-ink: #FFFFFF;
+      --s-tool: #1baf7a; --s-tool-ink: #10231A;
+      --s-tts: #eda100;  --s-tts-ink: #2A1F00;
+      --serif: "Literata", Georgia, serif;
+      --sans: "Golos Text", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #15181E; --panel: #1B1F27; --surface: #222733; --ink: #E6E8EE; --muted: #959CAB;
+        --line: #2E3442; --grid: #2A2F3B; --accent: #8EA8EE; --accent-ink: #10162A; --accent-soft: #263152;
+        --rec: #EE7B66; --ok: #6CC495;
+        --s-stt: #3987e5;  --s-stt-ink: #FFFFFF;
+        --s-llm: #d95926;  --s-llm-ink: #FFFFFF;
+        --s-tool: #199e70; --s-tool-ink: #0B1C14;
+        --s-tts: #c98500;  --s-tts-ink: #1F1600;
+      }
+    }
+    :root[data-theme="dark"] {
+        --bg: #15181E; --panel: #1B1F27; --surface: #222733; --ink: #E6E8EE; --muted: #959CAB;
+        --line: #2E3442; --grid: #2A2F3B; --accent: #8EA8EE; --accent-ink: #10162A; --accent-soft: #263152;
+        --rec: #EE7B66; --ok: #6CC495;
+        --s-stt: #3987e5;  --s-stt-ink: #FFFFFF;
+        --s-llm: #d95926;  --s-llm-ink: #FFFFFF;
+        --s-tool: #199e70; --s-tool-ink: #0B1C14;
+        --s-tts: #c98500;  --s-tts-ink: #1F1600;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+    [hidden] { display: none !important; }
+    button, a { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { text-decoration: none; }
+    button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .top { display: flex; align-items: center; gap: 12px; padding: 14px 28px; border-bottom: 1px solid var(--line); background: var(--panel); }
+    .brand { display: flex; align-items: center; gap: 8px; font: 600 18px/1 var(--sans); letter-spacing: -0.01em; }
+    .cat { display: block; flex-shrink: 0; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cat { filter: invert(0.9); } }
+    :root[data-theme="dark"] .cat { filter: invert(0.9); }
+    .role { font: 500 12.5px/1 var(--sans); color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 5px 9px; }
+    .top .spacer { flex: 1; }
+    .top .who { color: var(--muted); font-size: 14px; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .back { border: 1px solid var(--line); background: var(--surface); border-radius: 9px; padding: 7px 12px; font-size: 14px; }
+    .back:hover { border-color: var(--accent); }
+
+    .page { max-width: 1180px; margin: 0 auto; padding: 28px 28px 64px; }
+    .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+    h1 { font: 400 32px/1.15 var(--serif); letter-spacing: -0.01em; margin: 0; }
+    .head p { margin: 6px 0 0; color: var(--muted); }
+    .range { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); padding: 3px; }
+    .range button { border: 0; background: none; border-radius: 7px; padding: 6px 12px; font-size: 14px; color: var(--muted); }
+    .range button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; }
+    .panel h2 { font: 500 16px/1.3 var(--sans); margin: 0 0 4px; }
+    .panel .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 16px; }
+
+    .lead { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; margin-bottom: 16px; }
+    .hero { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 6px 0 18px; }
+    .hero .num { font: 600 56px/1 var(--sans); letter-spacing: -0.02em; }
+    .hero .unit { font: 500 22px/1 var(--sans); color: var(--muted); margin-left: -8px; }
+    .hero .note { color: var(--muted); font-size: 14px; }
+    .hero .note b { color: var(--ink); font-weight: 600; }
+
+    .seg { display: flex; gap: 2px; height: 28px; margin-bottom: 10px; }
+    .seg div { border-radius: 4px; display: flex; align-items: center; padding: 0 8px; font: 500 13px/1 var(--sans); white-space: nowrap; overflow: hidden; min-width: 0; }
+    .seg .empty { flex: 1; background: var(--grid); color: var(--muted); justify-content: center; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; color: var(--muted); margin-bottom: 18px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; font-weight: 500; color: var(--muted); font-size: 13px; padding: 0 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    td { padding: 9px 10px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+    tr:last-child td { border-bottom: 0; }
+    th:first-child, td:first-child { padding-left: 0; }
+    th:last-child, td:last-child { padding-right: 0; }
+    td.acts { min-width: 170px; }
+    td.time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .yes { color: var(--ok); font-weight: 500; }
+    .no { color: var(--rec); font-weight: 500; }
+    .dim { color: var(--muted); }
+    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+
+    .tiles { display: flex; flex-direction: column; gap: 16px; }
+    .tile { flex: 1; }
+    .tile .label { color: var(--muted); font-size: 13.5px; }
+    .tile .value { font: 600 30px/1.2 var(--sans); margin: 6px 0 2px; }
+    .tile .detail { color: var(--muted); font-size: 13.5px; }
+
+    .duo { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+
+    .cols { position: relative; height: 180px; margin: 4px 0 0 34px; }
+    .cols .gridline { position: absolute; left: 0; right: 0; border-top: 1px solid var(--grid); }
+    .cols .gridline span { position: absolute; left: -34px; top: -9px; width: 28px; text-align: right; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .cols .bars { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; border-bottom: 1px solid var(--line); }
+    .cols .slot { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; min-width: 0; }
+    .cols .bar { width: 100%; max-width: 24px; background: var(--accent); border-radius: 4px 4px 0 0; }
+    .cols .slot:hover .bar, .cols .slot:focus-visible .bar { filter: brightness(1.15); }
+    .days { display: flex; gap: 2px; margin: 6px 0 0 34px; }
+    .days span { flex: 1; text-align: center; font-size: 12px; color: var(--muted); min-width: 0; white-space: nowrap; overflow: visible; }
+
+    .tools-list { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px 12px; align-items: center; font-size: 14px; }
+    .tools-list .track { height: 10px; }
+    .tools-list .fill { height: 10px; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; }
+    .tools-list .n { font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; }
+
+    .section { margin-bottom: 16px; }
+    .section .bar-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .section .bar-row h2 { margin: 0; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .scroll-x { overflow-x: auto; }
+    .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 9px; padding: 7px 12px; font-size: 14px; }
+    .btn:hover { border-color: var(--accent); }
+    .btn.danger { color: var(--rec); padding: 4px 10px; font-size: 13px; }
+    .btn.danger:hover { border-color: var(--rec); }
+    .badge { font-size: 12.5px; border-radius: 999px; padding: 2px 8px; background: var(--accent-soft); color: var(--accent); }
+    .err-text { color: var(--rec); font-size: 13px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
+    .empty-note { color: var(--muted); padding: 24px 0; text-align: center; }
+
+    .tip { position: fixed; z-index: 30; pointer-events: none; background: var(--ink); color: var(--bg); border-radius: 8px; padding: 7px 10px; font-size: 13px; line-height: 1.4; white-space: pre; transform: translate(-50%, calc(-100% - 10px)); }
+    .notice { max-width: 440px; margin: 15vh auto; text-align: center; padding: 0 24px; }
+    .notice h1 { margin-bottom: 10px; }
+    .notice p { color: var(--muted); margin: 0 0 20px; }
+    .status { min-height: 20px; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+    .status.error { color: var(--rec); }
+
+    @media (max-width: 900px) {
+      .lead, .duo { grid-template-columns: 1fr; }
+      .tiles { flex-direction: row; flex-wrap: wrap; }
+      .tile { min-width: 180px; }
+      .page { padding: 20px 16px 48px; }
+      .top { padding: 12px 16px; }
+      .top .who { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><img class="cat" src="/static/img/marco-cat.png" width="28" height="28" alt="">Марко</div>
+    <span class="role" id="rolePill" hidden>Админ</span>
+    <span class="spacer"></span>
+    <span class="who" id="who"></span>
+    <a class="back" href="/">Чат руу буцах</a>
+  </header>
+
+  <section class="notice" id="denied" hidden>
+    <h1>Энэ хуудас зөвхөн админд нээлттэй</h1>
+    <p>Таны бүртгэл энгийн хэрэглэгчийн эрхтэй байна.</p>
+    <a class="back" href="/">Чат руу буцах</a>
+  </section>
+
+  <main class="page" id="page" hidden>
+    <div class="head">
+      <div>
+        <h1>Админ самбар</h1>
+        <p>Хэрэглэгчид, хүсэлтийн тоо, хариу өгөх хугацаа</p>
+      </div>
+      <div class="range" role="group" aria-label="Хугацаа">
+        <button data-days="7" aria-pressed="true">7 хоног</button>
+        <button data-days="14" aria-pressed="false">14 хоног</button>
+        <button data-days="30" aria-pressed="false">30 хоног</button>
+      </div>
+    </div>
+    <div class="status" id="status" role="status"></div>
+
+    <div class="lead">
+      <section class="panel" aria-labelledby="t-latency">
+        <h2 id="t-latency">Хариу өгөх хугацаа</h2>
+        <p class="sub">Амжилттай дуут болон бичгийн хүсэлтийн дундаж. Сүлжээний хугацаа ороогүй.</p>
+        <div class="hero" id="hero"></div>
+        <div class="seg" id="seg" role="img"></div>
+        <div class="legend" id="legend"></div>
+        <table>
+          <thead><tr><th>Үе шат</th><th class="n">Дундаж</th><th class="n">Зорилт</th><th class="n">Биелэлт</th></tr></thead>
+          <tbody id="stageTable"></tbody>
+        </table>
+      </section>
+      <div class="tiles">
+        <section class="panel tile"><div class="label">Хэрэглэгч</div><div class="value" id="tUsers">–</div><div class="detail" id="tUsersD"></div></section>
+        <section class="panel tile"><div class="label">Хүсэлт</div><div class="value" id="tReq">–</div><div class="detail" id="tReqD"></div></section>
+        <section class="panel tile"><div class="label">Алдаатай хүсэлт</div><div class="value" id="tErr">–</div><div class="detail" id="tErrD"></div></section>
+      </div>
+    </div>
+
+    <div class="duo">
+      <section class="panel" aria-labelledby="t-daily">
+        <h2 id="t-daily">Өдөр бүрийн хүсэлт</h2>
+        <p class="sub">Дуут, бичгийн болон баталгаажуулах хүсэлт нийлээд</p>
+        <div class="cols" id="cols"></div>
+        <div class="days" id="days"></div>
+      </section>
+      <section class="panel" aria-labelledby="t-tools">
+        <h2 id="t-tools">Агентын үйлдлүүд</h2>
+        <p class="sub">Аль функцийг хэдэн удаа дуудсан</p>
+        <div class="tools-list" id="tools"></div>
+      </section>
+    </div>
+
+    <section class="panel section" aria-labelledby="t-users">
+      <div class="bar-row"><h2 id="t-users">Хэрэглэгчид</h2></div>
+      <div class="scroll-x">
+        <table>
+          <thead><tr><th>Имэйл</th><th>Эрх</th><th>Бүртгүүлсэн</th><th>Google</th><th class="n">Яриа</th><th class="n">Хүсэлт</th><th>Сүүлд идэвхтэй</th><th></th></tr></thead>
+          <tbody id="users"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel section" aria-labelledby="t-req">
+      <div class="bar-row">
+        <h2 id="t-req">Сүүлийн 20 хүсэлт</h2>
+        <div class="row">
+          <button class="btn" id="csvAll">Бүх хүсэлт (CSV)</button>
+          <button class="btn" id="csvMine">Миний хүсэлт, бичвэртэй (CSV)</button>
+        </div>
+      </div>
+      <div class="scroll-x">
+        <table>
+          <thead><tr><th>Цаг</th><th>Хэрэглэгч</th><th>Төрөл</th><th>Үйлдэл</th><th class="n">STT</th><th class="n">LLM</th><th class="n">Tool</th><th class="n">TTS</th><th class="n">Нийт</th><th>Төлөв</th></tr></thead>
+          <tbody id="requests"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="tip" id="tip" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const STAGES = [
+      { key: "stt", name: "Яриа таних (STT)" },
+      { key: "llm", name: "Хэлний загвар (LLM)" },
+      { key: "tool", name: "Google API (tool)" },
+      { key: "tts", name: "Дуу үүсгэх (TTS)" },
+    ];
+    const TOOL_NAMES = {
+      create_calendar_event: "Хуанлид нэмэх",
+      list_calendar_events: "Хуанли шалгах",
+      search_contacts: "Харилцагч хайх",
+      draft_email: "Ноорог үүсгэх",
+      send_email: "Имэйл илгээх",
+    };
+    const KINDS = { voice: "Дуу", chat: "Бичиг", confirm: "Баталгаажуулалт" };
+
+    let sb = null;
+    let session = null;
+    let days = 7;
+
+    async function start() {
+      const config = await (await fetch("/api/config")).json();
+      sb = supabase.createClient(config.supabase_url, config.supabase_anon_key);
+      session = (await sb.auth.getSession()).data.session;
+      if (!session) { location.href = "/"; return; }
+      $("who").textContent = session.user.email || "";
+      try {
+        const me = await getJson("/api/me");
+        if (me.role !== "admin") { $("denied").hidden = false; return; }
+      } catch (error) {
+        $("denied").hidden = false;
+        return;
+      }
+      $("page").hidden = false;
+      $("rolePill").hidden = false;
+      loadAll();
+    }
+
+    async function api(path, options = {}) {
+      const response = await fetch(path, { ...options, headers: { Authorization: "Bearer " + session.access_token } });
+      if (response.status === 401) { await sb.auth.signOut(); location.href = "/"; throw new Error("401"); }
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.detail || "Серверийн алдаа " + response.status);
+      }
+      return response;
+    }
+    const getJson = async (path) => (await api(path)).json();
+
+    function setStatus(text, isError = false) {
+      $("status").textContent = text;
+      $("status").classList.toggle("error", isError);
+    }
+
+    async function loadAll() {
+      setStatus("Ачаалж байна…");
+      try {
+        const [stats, users, requests] = await Promise.all([
+          getJson("/api/admin/stats?days=" + days),
+          getJson("/api/admin/users"),
+          getJson("/api/admin/requests?limit=20"),
+        ]);
+        renderLatency(stats);
+        renderTiles(stats);
+        renderDaily(stats.daily);
+        renderTools(stats.tools);
+        renderUsers(users);
+        renderRequests(requests);
+        setStatus("");
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    }
+
+    // ------------------------------------------------------------ helpers
+    const esc = (text) => String(text ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    function dur(ms) {
+      if (ms === null || ms === undefined) return "–";
+      return ms < 1000 ? ms + " мс" : (ms / 1000).toFixed(1) + " с";
+    }
+    const pad = (n) => String(n).padStart(2, "0");
+    function when(iso) {
+      if (!iso) return "–";
+      const d = new Date(iso);
+      return pad(d.getMonth() + 1) + "." + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+    }
+    function day(iso) {
+      if (!iso) return "–";
+      const d = new Date(iso);
+      return d.getFullYear() + "." + pad(d.getMonth() + 1) + "." + pad(d.getDate());
+    }
+    const pct = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
+
+    // ------------------------------------------------------------ latency
+    function renderLatency(stats) {
+      const t = stats.timing_ms;
+      const goal = stats.targets_ms;
+      if (!t.measured) {
+        $("hero").innerHTML = '<span class="note">Энэ хугацаанд амжилттай хүсэлт алга.</span>';
+        $("seg").innerHTML = '<div class="empty">Өгөгдөл алга</div>';
+        $("legend").innerHTML = "";
+        $("stageTable").innerHTML = STAGES.map((s) => row(s, null, goal[s.key])).join("") + row({ name: "Нийт" }, null, goal.total, true);
+        return;
+      }
+      $("hero").innerHTML =
+        '<span class="num">' + (t.total / 1000).toFixed(1) + '</span><span class="unit">с</span>' +
+        '<span class="note">95% нь <b>' + dur(t.total_p95) + "</b>-д багтсан. " +
+        "5 секундийн зорилтод " + t.within_target + "/" + t.measured + " (" + pct(t.within_target, t.measured) + "%) хүсэлт хүрсэн.</span>";
+
+      const parts = STAGES.map((s) => ({ ...s, ms: t[s.key] || 0 })).filter((s) => s.ms > 0);
+      const sum = parts.reduce((a, s) => a + s.ms, 0);
+      $("seg").setAttribute("aria-label", "Хугацааны задаргаа: " + parts.map((s) => s.name + " " + dur(s.ms)).join(", "));
+      $("seg").innerHTML = parts.length
+        ? parts.map((s) =>
+            '<div tabindex="0" data-tip="' + esc(s.name + "\n" + dur(s.ms) + " (" + pct(s.ms, sum) + "%)") + '" ' +
+            'style="flex:' + s.ms + ";background:var(--s-" + s.key + ");color:var(--s-" + s.key + '-ink)"><span>' + dur(s.ms) + "</span></div>"
+          ).join("")
+        : '<div class="empty">Өгөгдөл алга</div>';
+      // a block too narrow for its label prints none (the table below has every value)
+      for (const block of $("seg").children) {
+        const label = block.firstElementChild;
+        if (label && label.offsetWidth > block.clientWidth - 12) label.hidden = true;
+      }
+      $("legend").innerHTML = parts.map((s) => '<span><i style="background:var(--s-' + s.key + ')"></i>' + s.name + "</span>").join("");
+      $("stageTable").innerHTML = STAGES.map((s) => row(s, t[s.key], goal[s.key])).join("") + row({ name: "Нийт" }, t.total, goal.total, true);
+    }
+
+    function row(stage, ms, goal, total = false) {
+      const met = ms === null || ms === undefined ? '<span class="dim">–</span>'
+        : ms <= goal ? '<span class="yes">Хангасан</span>' : '<span class="no">Хэтэрсэн</span>';
+      const swatch = stage.key ? '<span class="swatch" style="background:var(--s-' + stage.key + ')"></span>' : "";
+      const name = total ? "<b>" + stage.name + "</b>" : swatch + stage.name;
+      return "<tr><td>" + name + '</td><td class="n">' + dur(ms) + '</td><td class="n">≤ ' + dur(goal) + '</td><td class="n">' + met + "</td></tr>";
+    }
+
+    // ------------------------------------------------------------ tiles
+    function renderTiles(stats) {
+      const u = stats.users;
+      const r = stats.requests;
+      $("tUsers").textContent = u.total;
+      $("tUsersD").textContent = u.google + " нь Google холбосон, " + u.new + " шинэ";
+      $("tReq").textContent = r.total;
+      $("tReqD").textContent = r.voice + " дуут, " + r.chat + " бичгийн, " + r.confirm + " баталгаажуулалт";
+      $("tErr").textContent = pct(r.errors, r.total) + "%";
+      $("tErrD").textContent = r.errors + " хүсэлт алдаатай дууссан";
+    }
+
+    // ------------------------------------------------------------ daily columns
+    function niceStep(max) {
+      const raw = Math.max(max, 1) / 3;
+      const power = 10 ** Math.floor(Math.log10(raw));
+      return [1, 2, 5, 10].map((m) => m * power).find((s) => s >= raw);
+    }
+
+    function renderDaily(daily) {
+      const max = Math.max(...daily.map((d) => d.requests), 0);
+      const step = niceStep(max);
+      const top = Math.max(step * Math.ceil(max / step), step);
+      let html = "";
+      for (let v = 0; v <= top; v += step) {
+        html += '<div class="gridline" style="bottom:' + (v / top) * 100 + '%"><span>' + v + "</span></div>";
+      }
+      html += '<div class="bars">' + daily.map((d) => {
+        const label = day(d.day) + "\n" + d.requests + " хүсэлт" + (d.errors ? ", " + d.errors + " алдаатай" : "");
+        const height = d.requests ? Math.max((d.requests / top) * 100, 1) : 0;
+        return '<div class="slot" tabindex="0" data-tip="' + esc(label) + '" aria-label="' + esc(label.replace("\n", ": ")) + '">' +
+          (height ? '<div class="bar" style="height:' + height + '%"></div>' : "") + "</div>";
+      }).join("") + "</div>";
+      $("cols").innerHTML = html;
+      const every = daily.length > 14 ? 5 : daily.length > 7 ? 2 : 1;
+      $("days").innerHTML = daily.map((d, i) => {
+        const dt = new Date(d.day + "T00:00:00");
+        const show = (daily.length - 1 - i) % every === 0;
+        return "<span>" + (show ? pad(dt.getMonth() + 1) + "." + pad(dt.getDate()) : "") + "</span>";
+      }).join("");
+    }
+
+    // ------------------------------------------------------------ tools
+    function renderTools(tools) {
+      if (!tools.length) { $("tools").innerHTML = '<p class="empty-note" style="grid-column:1/-1">Үйлдэл дуудагдаагүй байна.</p>'; return; }
+      const max = Math.max(...tools.map((t) => t.count));
+      $("tools").innerHTML = tools.map((t) =>
+        "<span>" + esc(TOOL_NAMES[t.tool] || t.tool) + '</span><div class="track"><div class="fill" style="width:' + (t.count / max) * 100 + '%"></div></div>' +
+        '<span class="n">' + t.count + "</span>"
+      ).join("");
+    }
+
+    // ------------------------------------------------------------ users
+    function renderUsers(users) {
+      const myId = session.user.id;
+      $("users").innerHTML = users.map((u) => {
+        const role = u.role === "admin" ? '<span class="badge">Админ</span>' : "Хэрэглэгч";
+        const canDelete = u.id !== myId && u.role !== "admin";
+        return "<tr><td>" + esc(u.email) + "</td><td>" + role + "</td><td>" + day(u.created_at) + "</td>" +
+          "<td>" + (u.google ? '<span class="yes">Холбосон</span>' : '<span class="dim">Үгүй</span>') + "</td>" +
+          '<td class="n">' + u.conversations + '</td><td class="n">' + u.requests + "</td><td>" + when(u.last_active) + "</td>" +
+          '<td class="n">' + (canDelete ? '<button class="btn danger" data-delete="' + u.id + '" data-email="' + esc(u.email) + '">Устгах</button>' : "") + "</td></tr>";
+      }).join("") || '<tr><td colspan="8" class="empty-note">Хэрэглэгч алга</td></tr>';
+    }
+
+    $("users").addEventListener("click", async (event) => {
+      const button = event.target.closest("[data-delete]");
+      if (!button) return;
+      const email = button.dataset.email;
+      if (!confirm(email + " хэрэглэгчийг устгах уу? Түүний яриа, Google холболт, хүсэлтийн бүртгэл бүгд устана. Буцаах боломжгүй.")) return;
+      button.disabled = true;
+      try {
+        const result = await (await api("/api/admin/users/" + button.dataset.delete, { method: "DELETE" })).json();
+        await loadAll();
+        setStatus(email + " устгагдлаа." + (result.login_removed ? "" : " Нэвтрэх бүртгэлийг Supabase дээрээс устгана уу."));
+      } catch (error) {
+        button.disabled = false;
+        setStatus(error.message, true);
+      }
+    });
+
+    // ------------------------------------------------------------ requests
+    function renderRequests(rows) {
+      $("requests").innerHTML = rows.map((r) => {
+        const tools = r.tools ? r.tools.split(",").map((t) => TOOL_NAMES[t] || t).join(", ") : '<span class="dim">–</span>';
+        const status = r.ok ? '<span class="yes">Амжилттай</span>'
+          : '<span class="err-text" title="' + esc(r.error) + '">Алдаа: ' + esc(r.error) + "</span>";
+        return '<tr><td class="time">' + when(r.created_at) + "</td><td>" + esc(r.email) + "</td><td>" + (KINDS[r.kind] || r.kind) + '</td><td class="acts">' + tools + "</td>" +
+          '<td class="n">' + dur(r.stt_ms) + '</td><td class="n">' + dur(r.llm_ms) + '</td><td class="n">' + dur(r.tool_ms) + '</td><td class="n">' + dur(r.tts_ms) + "</td>" +
+          '<td class="n"><b>' + dur(r.total_ms) + "</b></td><td>" + status + "</td></tr>";
+      }).join("") || '<tr><td colspan="10" class="empty-note">Хүсэлт алга. Чат дээр Маркотой ярихад энд гарна.</td></tr>';
+    }
+
+    async function downloadCsv(mine) {
+      try {
+        const blob = await (await api("/api/admin/requests.csv" + (mine ? "?mine=true" : ""))).blob();
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = mine ? "marco_my_requests.csv" : "marco_requests.csv";
+        link.click();
+        URL.revokeObjectURL(link.href);
+      } catch (error) {
+        setStatus(error.message, true);
+      }
+    }
+    $("csvAll").onclick = () => downloadCsv(false);
+    $("csvMine").onclick = () => downloadCsv(true);
+
+    // ------------------------------------------------------------ range + tooltip
+    document.querySelectorAll(".range button").forEach((button) => {
+      button.onclick = () => {
+        days = Number(button.dataset.days);
+        document.querySelectorAll(".range button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+        loadAll();
+      };
+    });
+
+    const tip = $("tip");
+    function showTip(target) {
+      const rect = target.getBoundingClientRect();
+      tip.textContent = target.dataset.tip;
+      tip.style.left = rect.left + rect.width / 2 + "px";
+      tip.style.top = rect.top + "px";
+      tip.hidden = false;
+    }
+    for (const type of ["mouseover", "focusin"]) {
+      document.addEventListener(type, (event) => {
+        const target = event.target.closest("[data-tip]");
+        if (target) showTip(target);
+      });
+    }
+    for (const type of ["mouseout", "focusout"]) {
+      document.addEventListener(type, (event) => {
+        if (event.target.closest("[data-tip]")) tip.hidden = true;
+      });
+    }
+
+    start();
+  </script>
+</body>
+</html>
